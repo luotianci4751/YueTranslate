@@ -525,16 +525,15 @@ const html = `<!DOCTYPE html>
     }
     .detail-drawer.open { display: block; animation: fadeIn .16s ease-out; }
 
-    /* Sticky Compact Ergonomic Language Bar (stays pinned right under Top Bar!) */
+    /* Sticky Compact Ergonomic Language Bar (stays pinned right under Top Bar; no backdrop-filter to prevent Chromium sticky hit-test freeze!) */
     .lang-sticky {
       position: sticky;
-      top: 50px;
-      z-index: 20;
-      background: var(--canvas-blur);
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      top: 51px;
+      z-index: 23;
+      background: var(--canvas);
       padding: 8px 0 10px;
-      margin: -6px 0 6px;
+      margin: 0 0 6px;
+      transform: translateZ(0);
     }
 
     .lang-pill-bar {
@@ -546,8 +545,16 @@ const html = `<!DOCTYPE html>
       padding: 4px;
       box-shadow: 0 1px 8px rgba(15, 23, 42, 0.04);
     }
-    .lang-pill-bar .lang-label { padding: 8px 6px; font-size: 14px; }
-    .lang-pill-bar .swap-btn { width: 34px; height: 34px; }
+    .lang-pill-bar .lang-label {
+      padding: 8px 6px;
+      font-size: 14px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      width: 100%;
+      touch-action: manipulation;
+    }
+    .lang-pill-bar .swap-btn { width: 34px; height: 34px; touch-action: manipulation; }
 
     :root[data-font="large"] .hero-textarea { font-size: 24px; }
     :root[data-font="large"] .hero-result-text { font-size: 29px; }
@@ -614,7 +621,7 @@ const html = `<!DOCTYPE html>
       padding: 6px 16px 24px;
     }
 
-    .tab-panel { display: none; animation: fadeIn .16s ease-out; }
+    .tab-panel { display: none; }
     .tab-panel.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -2396,11 +2403,11 @@ const html = `<!DOCTYPE html>
     <section id="tab-translate" class="tab-panel active">
       <div class="lang-sticky">
         <div class="lang-pill-bar">
-          <div id="fromLang" class="lang-label" onclick="onLangPillClick('from')">普通话</div>
-          <button id="swapBtn" class="swap-btn" onclick="toggleDirection()" aria-label="切换语言">
+          <button type="button" id="fromLang" class="lang-label" onclick="onLangPillClick('from')">普通话</button>
+          <button type="button" id="swapBtn" class="swap-btn" onclick="toggleDirection()" aria-label="切换语言">
             <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
           </button>
-          <div id="toLang" class="lang-label target clickable" onclick="onLangPillClick('to')">香港白话 ▾</div>
+          <button type="button" id="toLang" class="lang-label target clickable" onclick="onLangPillClick('to')">香港白话 ▾</button>
         </div>
       </div>
 
@@ -3094,7 +3101,7 @@ const html = `<!DOCTYPE html>
           <div class="acc-ico" style="background:linear-gradient(145deg,#2563EB,#1D4ED8);color:#fff;font-weight:800;font-size:15px;">粵</div>
           <div>
             <div class="acc-title">关于白话翻译</div>
-            <div class="acc-sub">v7.5.0 · 1,141 样本情绪重训 · 粤语语法+词库大扩容</div>
+            <div class="acc-sub">v7.5.2 · 修复翻译后点方言按钮弹不出弹窗</div>
           </div>
         </div>
         <svg class="ico ico-sm" style="color:var(--text-3);" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -3297,7 +3304,7 @@ const html = `<!DOCTYPE html>
       <div class="about-hero">
         <div class="about-emblem">粵</div>
         <div class="about-name">白话翻译</div>
-        <div class="about-ver">v7.5.0 · Build 36 · 全端侧 ARM64</div>
+        <div class="about-ver">v7.5.2 · Build 38 · 全端侧 ARM64</div>
         <div class="about-tagline">内置 ONNX Runtime + Sherpa-ONNX + ORT-GenAI 原生引擎<br/>覆盖港 · 广 · 桂 · 澳 · 四邑 · 粤西六大片区</div>
       </div>
 
@@ -5863,6 +5870,9 @@ const html = `<!DOCTYPE html>
     }
 
     function openDialectSheet() {
+      if (document.activeElement && document.activeElement.blur) {
+        try { document.activeElement.blur(); } catch {}
+      }
       const box = document.getElementById('dialectList');
       box.innerHTML = '';
       Object.values(DIALECTS).forEach(d => {
@@ -5894,7 +5904,7 @@ const html = `<!DOCTYPE html>
     }
 
     function updateLangBarLabels() {
-      const d = DIALECTS[currentDialect] || DIALECTS.yue;
+      const d = DIALECTS[currentDialect] || DIALECTS.hk;
       const fromEl = document.getElementById('fromLang');
       const toEl = document.getElementById('toLang');
       if (direction === 'zh2yue') {
@@ -7698,7 +7708,7 @@ const html = `<!DOCTYPE html>
       const dictN = (document.getElementById('statDict') || {}).textContent || '-';
       const jpN = (document.getElementById('statJp') || {}).textContent || '-';
       const info = [
-        '应用：白话翻译 v7.5.0 (Build 36 · 全端侧 ARM64)',
+        '应用：白话翻译 v7.5.2 (Build 38 · 全端侧 ARM64)',
         '包名：top.cantonese.helper',
         '当前白话片区：' + ((DIALECTS[currentDialect] && DIALECTS[currentDialect].name) || currentDialect),
         '翻译引擎：' + engine + ' | 底栏：' + navStyle + ' | 主题：' + themeMode,
@@ -7744,9 +7754,19 @@ const html = `<!DOCTYPE html>
     // ===== Changelog, Auto What's New Popup, Remote Update Server & Error Log Exporter =====
     const DEFAULT_UPDATE_URL = 'https://raw.githubusercontent.com/luotianci4751/YueTranslate/main/update.json';
     const OFFICIAL_SITE_URL = 'https://luotianci4751.github.io/YueTranslate/';
-    const APP_VERSION_NAME = '7.5.0';
-    const APP_VERSION_CODE = 36;
+    const APP_VERSION_NAME = '7.5.2';
+    const APP_VERSION_CODE = 38;
     const APP_CHANGELOG = [
+      {
+        ver: 'v7.5.2',
+        code: 38,
+        date: '2026-12-26',
+        title: '彻底修复翻译完成后点顶部方言按钮弹不出选择框的问题',
+        items: [
+          '精准修复：将顶部方言切换项从 <div> 改为原生 <button type="button"> 并加装 touch-action: manipulation，同时打开方言弹窗前自动失焦收起输入框焦点，彻底解决输入/翻译后点「香港白话 ▾」被吞点击的问题',
+          '渲染层修复：移除 .lang-sticky 上的 backdrop-filter 与父级 .tab-panel 的 transform 动画冲突（避免译文卡片撑高后 Chromium 粘性栏点击热区失灵），并修正距顶 51px 防遮挡'
+        ]
+      },
       {
         ver: 'v7.5.0',
         code: 36,

@@ -1,12 +1,11 @@
 {
-  "versionCode": 36,
-  "versionName": "7.5.0",
+  "versionCode": 38,
+  "versionName": "7.5.2",
   "releaseDate": "2026-12-26",
-  "title": "情绪模型 1,141 语料重训（Val 96.5%）+ 粤语核心语法与千条地道词组大升级",
+  "title": "彻底修复翻译完成后点击切换方言弹不出选择框的问题",
   "notes": [
-    "情绪模型大升级：中/粤情绪语料扩容至 1,141 条，INT8 神经 MLP 验证集准确率跃升至 96.5%（强度 MAE 仅 0.028），否定感知更精准",
-    "粤语核心语法突破：新增命令「给我+动词 → 同我」、惊讶质问「怎么 → 点解会」、将来/条件句尾「了 → 㗎啦/啦」时态消歧，彻底消除「畀我躝出去 / 要唔然 / 报警咗」等机翻腔",
-    "词汇大扩容：新增 220+ 港剧/生活/科技/出行地道白话词组，双向内置规则突破 1,000+ 条（悬浮窗同步生效）"
+    "精准修复：将顶部方言切换栏改用原生 <button> 并自动收起输入框焦点，移除导致译文展开后粘性栏热区失灵的 backdrop-filter/transform 冲突",
+    "现在翻译完任何内容，第一次点击顶部「香港白话 ▾」即可秒弹 6 大白话片区选择框，无需来回切换"
   ],
-  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.5.0/YueTranslate-v7.5.0-arm64.apk"
+  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.5.2/YueTranslate-v7.5.2-arm64.apk"
 }
