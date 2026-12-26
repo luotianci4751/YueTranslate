@@ -2730,7 +2730,7 @@ const html = `<!DOCTYPE html>
           <div class="acc-ico" style="background:linear-gradient(145deg,#2563EB,#1D4ED8);color:#fff;font-weight:800;font-size:15px;">粵</div>
           <div>
             <div class="acc-title">关于白话翻译</div>
-            <div class="acc-sub">v7.2.1 · 实时断网监测 · 离线智能降级</div>
+            <div class="acc-sub">v7.2.2 · 实时断网监测 · 启动热修复</div>
           </div>
         </div>
         <svg class="ico ico-sm" style="color:var(--text-3);" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -2891,7 +2891,7 @@ const html = `<!DOCTYPE html>
       <div class="about-hero">
         <div class="about-emblem">粵</div>
         <div class="about-name">白话翻译</div>
-        <div class="about-ver">v7.2.1 · Build 29 · 全端侧 ARM64</div>
+        <div class="about-ver">v7.2.2 · Build 30 · 全端侧 ARM64</div>
         <div class="about-tagline">内置 ONNX Runtime + Sherpa-ONNX + ORT-GenAI 原生引擎<br/>覆盖港 · 广 · 桂 · 澳 · 四邑 · 粤西六大片区</div>
       </div>
 
@@ -6705,7 +6705,7 @@ const html = `<!DOCTYPE html>
       const dictN = (document.getElementById('statDict') || {}).textContent || '-';
       const jpN = (document.getElementById('statJp') || {}).textContent || '-';
       const info = [
-        '应用：白话翻译 v7.2.1 (Build 29 · 全端侧 ARM64)',
+        '应用：白话翻译 v7.2.2 (Build 30 · 全端侧 ARM64)',
         '包名：top.cantonese.helper',
         '当前白话片区：' + ((DIALECTS[currentDialect] && DIALECTS[currentDialect].name) || currentDialect),
         '翻译引擎：' + engine + ' | 底栏：' + navStyle + ' | 主题：' + themeMode,
@@ -6748,19 +6748,22 @@ const html = `<!DOCTYPE html>
       }
     };
 
-    renderSamples();
-    renderChars();
-    renderPhrases();
-    loadSettings();
-    initCenterOrb();
-    loadEmbeddedLexicon();
-    setTimeout(() => mergeExtraRimeWords(true), 900);
     // ===== Changelog, Auto What's New Popup, Remote Update Server & Error Log Exporter =====
     const DEFAULT_UPDATE_URL = 'https://raw.githubusercontent.com/luotianci4751/YueTranslate/main/update.json';
     const OFFICIAL_SITE_URL = 'https://luotianci4751.github.io/YueTranslate/';
-    const APP_VERSION_NAME = '7.2.1';
-    const APP_VERSION_CODE = 29;
+    const APP_VERSION_NAME = '7.2.2';
+    const APP_VERSION_CODE = 30;
     const APP_CHANGELOG = [
+      {
+        ver: 'v7.2.2',
+        code: 30,
+        date: '2026-12-26',
+        title: '修复启动期变量顺序导致右上角一直显示「加载中」的问题',
+        items: [
+          '紧急修复：修正 v7.2.0~v7.2.1 启动期常量初始化顺序问题，彻底解决右上角词库状态停留在「加载中」及底栏按钮未初始化的 Bug',
+          '优化：统一将全部启动初始化移至脚本末尾并加装错误捕获上报，确保每次冷启动稳定加载 5.6 万词库与实时网络状态'
+        ]
+      },
       {
         ver: 'v7.2.1',
         code: 29,
@@ -7135,10 +7138,22 @@ const html = `<!DOCTYPE html>
       }
     }
 
-    if (!loadPrefVal('yue_onboarded_v2', '')) {
-      setTimeout(() => openWelcomeModal(0), 320);
-    } else {
-      setTimeout(() => checkWhatsNewAndUpdates(), 420);
+    // ===== Single Unified App Boot (ALWAYS at very bottom after ALL const/let declarations) =====
+    try {
+      renderSamples();
+      renderChars();
+      renderPhrases();
+      loadSettings();
+      initCenterOrb();
+      loadEmbeddedLexicon();
+      setTimeout(() => mergeExtraRimeWords(true), 900);
+      if (!loadPrefVal('yue_onboarded_v2', '')) {
+        setTimeout(() => openWelcomeModal(0), 320);
+      } else {
+        setTimeout(() => checkWhatsNewAndUpdates(), 420);
+      }
+    } catch (bootErr) {
+      jsLog('FATAL', 'AppBoot', bootErr && bootErr.stack ? bootErr.stack : String(bootErr));
     }
   </script>
 </body>
