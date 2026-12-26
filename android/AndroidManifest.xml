@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="top.cantonese.helper"
-    android:versionCode="33"
-    android:versionName="7.3.0">
+    android:versionCode="34"
+    android:versionName="7.3.1">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -25,6 +25,9 @@
         </intent>
         <intent>
             <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
     </queries>
 

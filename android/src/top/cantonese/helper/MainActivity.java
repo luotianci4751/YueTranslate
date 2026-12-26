@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
     private static final int REQ_GALLERY_PICK = 1003;
     private static final int REQ_OVERLAY_PERM = 1004;
     private static final int REQ_AUDIO_PERM = 1005;
+    private static final int REQ_VOICE_ACTIVITY = 1006;
 
     private FrameLayout rootLayout;
     private WebView webView;
@@ -87,6 +88,8 @@ public class MainActivity extends Activity {
     private SpeechRecognizer speechRecognizer;
     private boolean voiceListening = false;
     private String pendingVoiceLang = "zh-CN";
+    private long voiceStartMs = 0L;
+    private boolean voiceRetriedFallbackLang = false;
     private long lastBackPressMs = 0;
     private boolean lastKeyboardVisible = false;
     private Uri pendingCameraUri = null;
@@ -659,85 +662,161 @@ public class MainActivity extends Activity {
         return s.replace("\\", "\\\\").replace("'", "\\'").replace("\r", "").replace("\n", "\\n");
     }
 
-    private void startVoiceInternal(String langTag) {
-        String asrMode = getSharedPreferences("cantonese_helper", MODE_PRIVATE).getString("yue_asr_engine", "system");
-        if (("local_sherpa".equals(asrMode) || !SpeechRecognizer.isRecognitionAvailable(this))
-                && localAsrEngine != null && localAsrEngine.isReady()) {
-            localAsrEngine.start(new LocalSherpaAsrEngine.Listener() {
-                @Override
-                public void onState(boolean listening, String msg) {
-                    voiceListening = listening;
-                    evalJs("window.onVoiceState && window.onVoiceState(" + (listening ? "true" : "false") + ",'" + jsEscape(msg) + "');");
-                }
-                @Override
-                public void onRms(float normalizedLevel) {
-                    int lv = Math.max(0, Math.min(100, Math.round(normalizedLevel * 100f)));
-                    evalJs("window.onVoiceRms && window.onVoiceRms(" + lv + ");");
-                }
-                @Override
-                public void onResult(String text, String lang, String emotion) {
-                    evalJs("window.onVoiceFinal && window.onVoiceFinal('" + jsEscape(text) + "');");
-                }
-                @Override
-                public void onError(String err) {
-                    evalJs("toast && toast('端侧语音识别失败：" + jsEscape(err) + "');");
-                }
-            });
-            return;
-        }
+    private void startLocalSenseVoice() {
+        if (audioPlayer != null) audioPlayer.stop();
+        localAsrEngine.start(new LocalSherpaAsrEngine.Listener() {
+            @Override
+            public void onState(boolean listening, String msg) {
+                voiceListening = listening;
+                evalJs("window.onVoiceState && window.onVoiceState(" + (listening ? "true" : "false") + ",'" + jsEscape(msg) + "');");
+            }
+            @Override
+            public void onRms(float normalizedLevel) {
+                int lv = Math.max(0, Math.min(100, Math.round(normalizedLevel * 100f)));
+                evalJs("window.onVoiceRms && window.onVoiceRms(" + lv + ");");
+            }
+            @Override
+            public void onResult(String text, String lang, String emotion) {
+                evalJs("window.onVoiceFinal && window.onVoiceFinal('" + jsEscape(text) + "');");
+            }
+            @Override
+            public void onError(String err) {
+                evalJs("toast && toast('端侧语音识别失败：" + jsEscape(err) + "');");
+            }
+        });
+    }
+
+    private boolean tryLaunchVoiceIntentFallback(String langTag) {
         try {
-            if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-                evalJs("window.onVoiceState && window.onVoiceState(false,'系统无语音服务，可在模型管理下载 SenseVoice 离线语音包');");
-                return;
-            }
-            if (speechRecognizer == null) {
-                speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
-                speechRecognizer.setRecognitionListener(new RecognitionListener() {
-                    @Override
-                    public void onReadyForSpeech(Bundle params) {
-                        voiceListening = true;
-                        evalJs("window.onVoiceState && window.onVoiceState(true,'正在聆听，请说话…');");
-                    }
-                    @Override public void onBeginningOfSpeech() {}
-                    @Override
-                    public void onRmsChanged(float rmsdB) {
-                        int lv = Math.max(0, Math.min(100, Math.round((rmsdB + 2f) * 10f)));
-                        evalJs("window.onVoiceRms && window.onVoiceRms(" + lv + ");");
-                    }
-                    @Override public void onBufferReceived(byte[] buffer) {}
-                    @Override public void onEndOfSpeech() {}
-                    @Override
-                    public void onError(int error) {
-                        voiceListening = false;
-                        String msg = "语音识别结束";
-                        if (error == SpeechRecognizer.ERROR_NO_MATCH) msg = "未识别到清晰语音，请重试";
-                        else if (error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) msg = "未检测到说话";
-                        else if (error == SpeechRecognizer.ERROR_AUDIO) msg = "麦克风录制失败";
-                        else if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) msg = "语音服务网络超时";
-                        else if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) msg = "缺少麦克风权限";
-                        evalJs("window.onVoiceState && window.onVoiceState(false,'" + jsEscape(msg) + "');");
-                    }
-                    @Override
-                    public void onResults(Bundle results) {
-                        voiceListening = false;
-                        ArrayList<String> list = results != null ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
-                        String best = (list != null && !list.isEmpty()) ? list.get(0) : "";
-                        evalJs("window.onVoiceFinal && window.onVoiceFinal('" + jsEscape(best) + "');");
-                        evalJs("window.onVoiceState && window.onVoiceState(false,'');");
-                    }
-                    @Override
-                    public void onPartialResults(Bundle partialResults) {
-                        ArrayList<String> list = partialResults != null ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
-                        if (list != null && !list.isEmpty()) {
-                            evalJs("window.onVoicePartial && window.onVoicePartial('" + jsEscape(list.get(0)) + "');");
-                        }
-                    }
-                    @Override public void onEvent(int eventType, Bundle params) {}
-                });
-            }
-            if (audioPlayer != null) audioPlayer.stop();
             Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, langTag);
+            intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "请说话（普通话 / 粤语）");
+            if (intent.resolveActivity(getPackageManager()) != null) {
+                startActivityForResult(intent, REQ_VOICE_ACTIVITY);
+                return true;
+            }
+        } catch (Exception e) {
+            AppLogger.log("WARN", "Voice", "Voice Intent activity fallback failed: " + e.getMessage());
+        }
+        return false;
+    }
+
+    private void destroySpeechRecognizerSafe() {
+        if (speechRecognizer != null) {
+            try { speechRecognizer.cancel(); } catch (Exception ignored) {}
+            try { speechRecognizer.destroy(); } catch (Exception ignored) {}
+            speechRecognizer = null;
+        }
+    }
+
+    private void startVoiceInternal(final String langTag) {
+        String asrMode = getSharedPreferences("cantonese_helper", MODE_PRIVATE).getString("yue_asr_engine", "system");
+        // Tier 1: Auto-prefer local SenseVoice whenever the offline pack is installed (works 100% offline & on CN ROMs)
+        if (localAsrEngine != null && localAsrEngine.isReady()) {
+            if (!"local_sherpa".equals(asrMode)) {
+                getSharedPreferences("cantonese_helper", MODE_PRIVATE).edit().putString("yue_asr_engine", "local_sherpa").apply();
+            }
+            startLocalSenseVoice();
+            return;
+        }
+
+        // Tier 2: System SpeechRecognizer (fresh instance + EXTRA_CALLING_PACKAGE + auto language/Intent fallback)
+        try {
+            if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+                if (!tryLaunchVoiceIntentFallback(langTag)) {
+                    evalJs("window.onVoiceServiceUnavailable && window.onVoiceServiceUnavailable(0,'系统未安装语音识别服务');");
+                }
+                return;
+            }
+            if (audioPlayer != null) audioPlayer.stop();
+            destroySpeechRecognizerSafe();
+            voiceStartMs = System.currentTimeMillis();
+            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            speechRecognizer.setRecognitionListener(new RecognitionListener() {
+                @Override
+                public void onReadyForSpeech(Bundle params) {
+                    voiceListening = true;
+                    evalJs("window.onVoiceState && window.onVoiceState(true,'正在聆听，请说话…');");
+                }
+                @Override public void onBeginningOfSpeech() {}
+                @Override
+                public void onRmsChanged(float rmsdB) {
+                    int lv = Math.max(0, Math.min(100, Math.round((rmsdB + 2f) * 10f)));
+                    evalJs("window.onVoiceRms && window.onVoiceRms(" + lv + ");");
+                }
+                @Override public void onBufferReceived(byte[] buffer) {}
+                @Override public void onEndOfSpeech() {}
+                @Override
+                public void onError(int error) {
+                    long elapsed = System.currentTimeMillis() - voiceStartMs;
+                    voiceListening = false;
+                    AppLogger.log("WARN", "Voice", "System SpeechRecognizer error=" + error + " elapsed=" + elapsed + "ms lang=" + langTag);
+                    destroySpeechRecognizerSafe();
+
+                    // Auto-fallback to local SenseVoice if installed
+                    if (localAsrEngine != null && localAsrEngine.isReady()) {
+                        startLocalSenseVoice();
+                        return;
+                    }
+
+                    // If yue-Hant-HK rejected by OEM ROM, retry once with zh-CN
+                    if (!voiceRetriedFallbackLang && !"zh-CN".equals(langTag)
+                            && (error == 12 || error == 13 || error == SpeechRecognizer.ERROR_SERVER || error == SpeechRecognizer.ERROR_CLIENT)) {
+                        voiceRetriedFallbackLang = true;
+                        startVoiceInternal("zh-CN");
+                        return;
+                    }
+
+                    // If system headless service rejected immediately (<1.8s) due to CN ROM / GMS stub, try Voice Intent Activity or show actionable SenseVoice guide!
+                    boolean serviceBroken = (error == SpeechRecognizer.ERROR_CLIENT
+                            || error == SpeechRecognizer.ERROR_SERVER
+                            || error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+                            || error == 10 || error == 11 || error == 12 || error == 13 || error == 14 || error == 15)
+                            || (elapsed < 1200 && error != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS && error != SpeechRecognizer.ERROR_AUDIO);
+
+                    if (serviceBroken) {
+                        if (tryLaunchVoiceIntentFallback(langTag)) {
+                            evalJs("window.onVoiceState && window.onVoiceState(false,'');");
+                            return;
+                        }
+                        String reason = "系统语音服务拒绝响应（错误码 " + error + "）";
+                        if (error == 12 || error == 13) reason = "系统语音服务不支持该语种（错误码 " + error + "）";
+                        else if (error == SpeechRecognizer.ERROR_SERVER || error == 11) reason = "系统语音服务未连接或不可用（错误码 " + error + "）";
+                        evalJs("window.onVoiceState && window.onVoiceState(false,'');");
+                        evalJs("window.onVoiceServiceUnavailable && window.onVoiceServiceUnavailable(" + error + ",'" + jsEscape(reason) + "');");
+                        return;
+                    }
+
+                    String msg = "语音识别中断（错误码 " + error + "）";
+                    if (error == SpeechRecognizer.ERROR_NO_MATCH) msg = "未识别到清晰语音，请靠近麦克风重试";
+                    else if (error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) msg = "未检测到说话，请再试一次";
+                    else if (error == SpeechRecognizer.ERROR_AUDIO) msg = "麦克风录制失败，请检查权限";
+                    else if (error == SpeechRecognizer.ERROR_NETWORK || error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) msg = "系统语音服务网络超时";
+                    else if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) msg = "缺少麦克风权限";
+                    evalJs("window.onVoiceState && window.onVoiceState(false,'" + jsEscape(msg) + "');");
+                }
+                @Override
+                public void onResults(Bundle results) {
+                    voiceListening = false;
+                    ArrayList<String> list = results != null ? results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                    String best = (list != null && !list.isEmpty()) ? list.get(0) : "";
+                    evalJs("window.onVoiceFinal && window.onVoiceFinal('" + jsEscape(best) + "');");
+                    evalJs("window.onVoiceState && window.onVoiceState(false,'');");
+                }
+                @Override
+                public void onPartialResults(Bundle partialResults) {
+                    ArrayList<String> list = partialResults != null ? partialResults.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) : null;
+                    if (list != null && !list.isEmpty()) {
+                        evalJs("window.onVoicePartial && window.onVoicePartial('" + jsEscape(list.get(0)) + "');");
+                    }
+                }
+                @Override public void onEvent(int eventType, Bundle params) {}
+            });
+
+            Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            intent.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, langTag);
             intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
             intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
@@ -746,7 +825,11 @@ public class MainActivity extends Activity {
             speechRecognizer.startListening(intent);
         } catch (Exception e) {
             voiceListening = false;
-            evalJs("window.onVoiceState && window.onVoiceState(false,'语音启动失败：" + jsEscape(e.getMessage()) + "');");
+            AppLogger.log("ERROR", "Voice", "startVoiceInternal exception: " + e.toString());
+            if (!tryLaunchVoiceIntentFallback(langTag)) {
+                evalJs("window.onVoiceState && window.onVoiceState(false,'');");
+                evalJs("window.onVoiceServiceUnavailable && window.onVoiceServiceUnavailable(-1,'语音启动失败：" + jsEscape(e.getMessage()) + "');");
+            }
         }
     }
 
@@ -754,6 +837,9 @@ public class MainActivity extends Activity {
         voiceListening = false;
         if (localAsrEngine != null && localAsrEngine.isRecording()) {
             localAsrEngine.stop();
+            // Let LocalSherpaAsrEngine finish decoding and emit onResult + onState(false, '')
+            evalJs("window.onVoiceState && window.onVoiceState(true,'端侧离线模型转写中…');");
+            return;
         }
         if (speechRecognizer != null) {
             try { speechRecognizer.stopListening(); } catch (Exception ignored) {}
@@ -811,6 +897,11 @@ public class MainActivity extends Activity {
                 if (bmp != null) processBitmapToJs(bmp);
             } catch (Exception e) {
                 Toast.makeText(this, "读取图片失败", Toast.LENGTH_SHORT).show();
+            }
+        } else if (requestCode == REQ_VOICE_ACTIVITY && data != null) {
+            ArrayList<String> list = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (list != null && !list.isEmpty() && list.get(0) != null && !list.get(0).trim().isEmpty()) {
+                evalJs("window.onVoiceFinal && window.onVoiceFinal('" + jsEscape(list.get(0).trim()) + "');");
             }
         }
     }
@@ -1825,6 +1916,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     pendingVoiceLang = (langTag == null || langTag.isEmpty()) ? "zh-CN" : langTag;
+                    voiceRetriedFallbackLang = false;
                     if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                         requestPermissions(new String[]{ Manifest.permission.RECORD_AUDIO }, REQ_AUDIO_PERM);
                     } else {

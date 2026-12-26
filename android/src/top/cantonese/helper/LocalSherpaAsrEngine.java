@@ -142,13 +142,13 @@ public class LocalSherpaAsrEngine {
                         float norm = Math.min(1.0f, rms * 10.0f);
                         if (listener != null) listener.onRms(norm);
 
-                        if (rms > 0.022f) {
+                        if (rms > 0.015f) {
                             hadSpeech = true;
                             silentChunks = 0;
                         } else if (hadSpeech) {
                             silentChunks++;
-                            // Auto-stop after 1.5 seconds of trailing silence
-                            if (silentChunks >= 15) {
+                            // Auto-stop after 1.6 seconds of trailing silence
+                            if (silentChunks >= 16) {
                                 recording = false;
                             }
                         }
@@ -186,11 +186,12 @@ public class LocalSherpaAsrEngine {
                     } finally {
                         try { stream.release(); } catch (Exception ignored) {}
                     }
-                } catch (Exception e) {
+                } catch (Throwable e) {
                     recording = false;
+                    AppLogger.log("ERROR", "SherpaASR", "Local ASR failed: " + e.toString());
                     if (listener != null) {
                         listener.onState(false, "");
-                        listener.onError(e.getMessage() != null ? e.getMessage() : "离线语音识别失败");
+                        listener.onError(e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
                     }
                 } finally {
                     recording = false;

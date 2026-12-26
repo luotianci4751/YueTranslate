@@ -2392,6 +2392,9 @@ const html = `<!DOCTYPE html>
             </div>
           </div>
 
+          <!-- Actionable Voice Fallback Guide (when CN ROM lacks system SpeechRecognizer) -->
+          <div id="voiceFallbackBanner" class="net-banner warn" style="margin-top:8px;"></div>
+
           <div id="aiToneRow" class="tone-row">
             <span style="font-size:12px;color:var(--text-2);white-space:nowrap;">语气</span>
             <select id="aiTone" style="padding:7px 10px;font-size:13px;">
@@ -3018,7 +3021,7 @@ const html = `<!DOCTYPE html>
           <div class="acc-ico" style="background:linear-gradient(145deg,#2563EB,#1D4ED8);color:#fff;font-weight:800;font-size:15px;">粵</div>
           <div>
             <div class="acc-title">关于白话翻译</div>
-            <div class="acc-sub">v7.3.0 · 拍照翻译全新 UI · VPN 在线识别修复</div>
+            <div class="acc-sub">v7.3.1 · 语音识别 4 级容错修复 · 拍照画廊 UI</div>
           </div>
         </div>
         <svg class="ico ico-sm" style="color:var(--text-3);" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -3221,7 +3224,7 @@ const html = `<!DOCTYPE html>
       <div class="about-hero">
         <div class="about-emblem">粵</div>
         <div class="about-name">白话翻译</div>
-        <div class="about-ver">v7.3.0 · Build 33 · 全端侧 ARM64</div>
+        <div class="about-ver">v7.3.1 · Build 34 · 全端侧 ARM64</div>
         <div class="about-tagline">内置 ONNX Runtime + Sherpa-ONNX + ORT-GenAI 原生引擎<br/>覆盖港 · 广 · 桂 · 澳 · 四邑 · 粤西六大片区</div>
       </div>
 
@@ -4579,12 +4582,53 @@ const html = `<!DOCTYPE html>
       const orb = document.getElementById('centerOrb');
       const bar = document.getElementById('voiceBar');
       const st = document.getElementById('voiceStatusText');
+      const fb = document.getElementById('voiceFallbackBanner');
+      if (voiceActive && fb) { fb.classList.remove('show'); fb.innerHTML = ''; }
       if (micBtn) micBtn.classList.toggle('mic-active', voiceActive);
       if (orb) orb.classList.toggle('recording', voiceActive);
       if (bar) bar.classList.toggle('show', voiceActive);
       if (st && msg) st.textContent = msg;
       if (!voiceActive && msg) toast(msg);
     };
+
+    window.onVoiceServiceUnavailable = function(code, reason) {
+      voiceActive = false;
+      const fb = document.getElementById('voiceFallbackBanner');
+      if (!fb) { toast(reason || '系统语音服务不可用，请下载 SenseVoice 离线语音包'); return; }
+      fb.className = 'net-banner warn show';
+      fb.innerHTML = \`<strong>\${escapeHtml(reason || '当前系统未提供可用语音服务')}</strong><br/>国行系统常缺少 Google 语音服务导致系统识别秒退。下载内置 <strong>SenseVoice 离线语音包</strong>（支持粤语 + 普通话自动识别），下载后即点即说、断网也能用：\`
+        + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">'
+        + '<button class="pill-btn pill-primary pill-sm" onclick="quickDownloadSenseVoice()">一键下载 SenseVoice 语音包</button>'
+        + '<button class="pill-btn pill-soft pill-sm" onclick="focusKeyboardVoice()">改用输入法语音</button>'
+        + '<button class="pill-btn pill-soft pill-sm" onclick="document.getElementById(\\'voiceFallbackBanner\\').classList.remove(\\'show\\')">关闭</button>'
+        + '</div>';
+    };
+
+    function quickDownloadSenseVoice() {
+      const fb = document.getElementById('voiceFallbackBanner');
+      if (fb) fb.classList.remove('show');
+      const sBtn = document.querySelector('[data-tab="settings"]');
+      if (sBtn) switchTab('settings', sBtn);
+      const card = document.getElementById('acc-models');
+      if (card && !card.classList.contains('open')) toggleAcc('acc-models');
+      renderModelManager();
+      if (isOnlineNow()) {
+        startOfflinePack('asr_sensevoice');
+      } else {
+        toast('当前未联网，请先连上 Wi-Fi 后下载 SenseVoice 语音包');
+      }
+      setTimeout(() => {
+        const dl = document.getElementById('offlineDownloadList');
+        if (dl) dl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 180);
+    }
+
+    function focusKeyboardVoice() {
+      const fb = document.getElementById('voiceFallbackBanner');
+      if (fb) fb.classList.remove('show');
+      const inp = document.getElementById('srcInput');
+      if (inp) { inp.focus(); toast('请点击输入法键盘上的麦克风图标语音输入'); }
+    }
 
     window.onVoiceRms = function(lv) {
       const bars = document.querySelectorAll('#voiceWaves span');
@@ -7209,7 +7253,7 @@ const html = `<!DOCTYPE html>
       const dictN = (document.getElementById('statDict') || {}).textContent || '-';
       const jpN = (document.getElementById('statJp') || {}).textContent || '-';
       const info = [
-        '应用：白话翻译 v7.3.0 (Build 33 · 全端侧 ARM64)',
+        '应用：白话翻译 v7.3.1 (Build 34 · 全端侧 ARM64)',
         '包名：top.cantonese.helper',
         '当前白话片区：' + ((DIALECTS[currentDialect] && DIALECTS[currentDialect].name) || currentDialect),
         '翻译引擎：' + engine + ' | 底栏：' + navStyle + ' | 主题：' + themeMode,
@@ -7255,9 +7299,21 @@ const html = `<!DOCTYPE html>
     // ===== Changelog, Auto What's New Popup, Remote Update Server & Error Log Exporter =====
     const DEFAULT_UPDATE_URL = 'https://raw.githubusercontent.com/luotianci4751/YueTranslate/main/update.json';
     const OFFICIAL_SITE_URL = 'https://luotianci4751.github.io/YueTranslate/';
-    const APP_VERSION_NAME = '7.3.0';
-    const APP_VERSION_CODE = 33;
+    const APP_VERSION_NAME = '7.3.1';
+    const APP_VERSION_CODE = 34;
     const APP_CHANGELOG = [
+      {
+        ver: 'v7.3.1',
+        code: 34,
+        date: '2026-12-26',
+        title: '修复按识别键直接提示「语音识别结束」的问题（4 级语音容错管线）',
+        items: [
+          '核心修复：已下载 SenseVoice 离线语音包时自动优先启用端侧中/粤语音引擎，不再误调国行系统失效的 SpeechRecognizer 导致秒退',
+          '系统兼容：系统语音识别补齐 EXTRA_CALLING_PACKAGE、每次重建干净实例、粤语不被 OEM 支持时自动回退 zh-CN，并在无头服务拒绝时自动尝试系统语音弹窗',
+          '清晰引导：当国行 ROM 无系统语音且尚未下载 SenseVoice 时，不再只弹模糊的「语音识别结束」，直接展示原因、错误码与「一键下载 SenseVoice 离线语音包 / 改用输入法语音」快捷入口',
+          '体验优化：端侧 SenseVoice 点击停止后平滑显示「端侧离线模型转写中…」，并调低静音门限提升轻声粤语识别率'
+        ]
+      },
       {
         ver: 'v7.3.0',
         code: 33,

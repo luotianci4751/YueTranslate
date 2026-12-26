@@ -1,12 +1,12 @@
 {
-  "versionCode": 33,
-  "versionName": "7.3.0",
+  "versionCode": 34,
+  "versionName": "7.3.1",
   "releaseDate": "2026-12-26",
-  "title": "拍照翻译全新画廊级 UI 重塑 & VPN 在线检测修复",
+  "title": "修复语音识别秒退「识别结束」& 4 级中/粤语音容错管线",
   "notes": [
-    "全新 UI：拍照翻译页升级为深色画廊主舞台 + 悬浮毛玻璃「译文 / 原图 / 放大」胶囊 + 单行 5 键图标工具坞 + 双标签译文卡片",
-    "效率提升：拍照页顶栏新增 6 大白话片区秒切按钮，切换片区 5ms 即时重绘原图译文，无需重新跑 OCR",
-    "网络修复：升级原生 NetworkCapabilities 检测，彻底解决开启 VPN + 5G 时误判为离线模式的问题"
+    "核心修复：已下载 SenseVoice 离线语音包时自动优先启用端侧中/粤语音，不再误调国行失效的系统 SpeechRecognizer 导致秒退",
+    "系统兼容：系统语音补齐 EXTRA_CALLING_PACKAGE、重建干净实例、语种不支持自动回退 zh-CN，并支持系统语音弹窗兜底",
+    "清晰引导：国行无系统语音且未下模型时，直接弹出清晰原因与「一键下载 SenseVoice 离线语音包」快捷按钮，不再只提示「语音识别结束」"
   ],
-  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.3.0/YueTranslate-v7.3.0-arm64.apk"
+  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.3.1/YueTranslate-v7.3.1-arm64.apk"
 }
