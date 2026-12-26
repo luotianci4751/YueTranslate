@@ -2740,7 +2740,7 @@ const html = `<!DOCTYPE html>
           <div class="acc-ico" style="background:linear-gradient(145deg,#2563EB,#1D4ED8);color:#fff;font-weight:800;font-size:15px;">粵</div>
           <div>
             <div class="acc-title">关于白话翻译</div>
-            <div class="acc-sub">v7.2.3 · 中央长按手势重写 · 全局防误选复制</div>
+            <div class="acc-sub">v7.2.4 · 词典热合并修复 · 长按手势重写 · 防误选</div>
           </div>
         </div>
         <svg class="ico ico-sm" style="color:var(--text-3);" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -2901,7 +2901,7 @@ const html = `<!DOCTYPE html>
       <div class="about-hero">
         <div class="about-emblem">粵</div>
         <div class="about-name">白话翻译</div>
-        <div class="about-ver">v7.2.3 · Build 31 · 全端侧 ARM64</div>
+        <div class="about-ver">v7.2.4 · Build 32 · 全端侧 ARM64</div>
         <div class="about-tagline">内置 ONNX Runtime + Sherpa-ONNX + ORT-GenAI 原生引擎<br/>覆盖港 · 广 · 桂 · 澳 · 四邑 · 粤西六大片区</div>
       </div>
 
@@ -4017,15 +4017,19 @@ const html = `<!DOCTYPE html>
 
       for (let i = 0; i < wordsDict.length; i++) {
         const e = wordsDict[i];
+        if (!e || !e.hwSimp) continue;
+        const dSimp = e.defSimp || '';
+        const jpVal = e.jp || '';
+        const jpNT = e.jpNoTone || '';
         if (!isAscii) {
           if (e.hwSimp === qSimp) { exact.push(e); continue; }
           if (exact.length + prefix.length < MAX && e.hwSimp.startsWith(qSimp)) { prefix.push(e); continue; }
           if (hwSub.length < MAX && e.hwSimp.includes(qSimp)) { hwSub.push(e); continue; }
-          if (defMatch.length < MAX && e.defSimp.includes(qSimp)) { defMatch.push(e); }
+          if (defMatch.length < MAX && dSimp.includes(qSimp)) { defMatch.push(e); }
         } else {
-          if (e.jp === qSimp || e.jpNoTone === qNoTone) { exact.push(e); continue; }
-          if (jpMatch.length < MAX && (e.jp.includes(qSimp) || e.jpNoTone.includes(qNoTone))) { jpMatch.push(e); continue; }
-          if (defMatch.length < MAX && e.defSimp.includes(qSimp)) { defMatch.push(e); }
+          if (jpVal === qSimp || jpNT === qNoTone) { exact.push(e); continue; }
+          if (jpMatch.length < MAX && (jpVal.includes(qSimp) || jpNT.includes(qNoTone))) { jpMatch.push(e); continue; }
+          if (defMatch.length < MAX && dSimp.includes(qSimp)) { defMatch.push(e); }
         }
       }
 
@@ -4192,7 +4196,6 @@ const html = `<!DOCTYPE html>
         if (ok) {
           window._hwIndex = null;
           loadEmbeddedLexicon();
-    setTimeout(() => mergeExtraRimeWords(true), 900);
           refreshSettingSummaries();
         }
       }
@@ -5336,6 +5339,7 @@ const html = `<!DOCTYPE html>
             window._hwIndex = new Map();
             for (let i = 0; i < wordsDict.length; i++) {
               const e = wordsDict[i];
+              if (!e || !e.hwSimp) continue;
               if (e.hwSimp.length >= 2 && e.hwSimp.length <= 5 && !window._hwIndex.has(e.hwSimp)) {
                 window._hwIndex.set(e.hwSimp, e);
               }
@@ -6188,27 +6192,48 @@ const html = `<!DOCTYPE html>
 
     let rimeExtMergedCount = 0;
     function mergeExtraRimeWords(silent) {
+      if (!lexiconReady) return 0;
       if (!window.AndroidBridge || !window.AndroidBridge.getExtraRimeWords) return 0;
       const raw = window.AndroidBridge.getExtraRimeWords() || '';
       if (!raw) return 0;
-      const existing = new Set(wordsDict.map(x => x.w));
+      const existing = new Set(wordsDict.map(x => x && x.hw).filter(Boolean));
       let added = 0;
       const lines = raw.split('\\n');
       for (const ln of lines) {
         const idx = ln.indexOf('\\t');
         if (idx <= 0) continue;
-        const w = ln.slice(0, idx).trim();
+        const hw = ln.slice(0, idx).trim();
         const jp = ln.slice(idx + 1).trim();
-        if (w && !existing.has(w)) {
-          existing.add(w);
-          wordsDict.push({ w, jp, d: 'Rime 粤语扩展词条（' + jp + '）', e: '' });
+        if (hw && !existing.has(hw)) {
+          existing.add(hw);
+          const jpLow = jp.toLowerCase();
+          const def = 'Rime 粤语扩展词条（' + jp + '）';
+          wordsDict.push({
+            hw,
+            hwSimp: toSimp(hw).toLowerCase(),
+            jp: jpLow,
+            jpNoTone: jpLow.replace(/[1-6]/g, ''),
+            def,
+            defSimp: toSimp(def).toLowerCase(),
+            ex: ''
+          });
           added++;
         }
       }
       rimeExtMergedCount += added;
       if (added > 0) {
+        window._hwIndex = null;
         const st = document.getElementById('statDict');
         if (st) st.textContent = wordsDict.length.toLocaleString();
+        const info = document.getElementById('dictCountInfo');
+        const qEl = document.getElementById('dictQuery');
+        if (info && qEl && !qEl.value.trim()) {
+          info.textContent = \`共 \${wordsDict.length.toLocaleString()} 条离线词条\`;
+        }
+        const lexSt = document.getElementById('lexStatus');
+        if (lexSt && isOnlineNow()) {
+          lexSt.textContent = wordsDict.length.toLocaleString() + ' 词离线就绪';
+        }
         if (!silent) toast('已热合并 ' + added.toLocaleString() + ' 条 Rime 粤语扩展词库！');
       }
       return added;
@@ -6782,7 +6807,7 @@ const html = `<!DOCTYPE html>
       const dictN = (document.getElementById('statDict') || {}).textContent || '-';
       const jpN = (document.getElementById('statJp') || {}).textContent || '-';
       const info = [
-        '应用：白话翻译 v7.2.3 (Build 31 · 全端侧 ARM64)',
+        '应用：白话翻译 v7.2.4 (Build 32 · 全端侧 ARM64)',
         '包名：top.cantonese.helper',
         '当前白话片区：' + ((DIALECTS[currentDialect] && DIALECTS[currentDialect].name) || currentDialect),
         '翻译引擎：' + engine + ' | 底栏：' + navStyle + ' | 主题：' + themeMode,
@@ -6828,9 +6853,19 @@ const html = `<!DOCTYPE html>
     // ===== Changelog, Auto What's New Popup, Remote Update Server & Error Log Exporter =====
     const DEFAULT_UPDATE_URL = 'https://raw.githubusercontent.com/luotianci4751/YueTranslate/main/update.json';
     const OFFICIAL_SITE_URL = 'https://luotianci4751.github.io/YueTranslate/';
-    const APP_VERSION_NAME = '7.2.3';
-    const APP_VERSION_CODE = 31;
+    const APP_VERSION_NAME = '7.2.4';
+    const APP_VERSION_CODE = 32;
     const APP_CHANGELOG = [
+      {
+        ver: 'v7.2.4',
+        code: 32,
+        date: '2026-12-26',
+        title: '修复安装 Rime 扩展词库后词典检索与关联词条崩溃的问题',
+        items: [
+          '严重修复：修正 Rime 粤语扩展词库热合并（mergeExtraRimeWords）写入字段结构与主词库不一致，导致下载扩展词包后《粵典》检索与翻译页关联词条全部崩溃的问题',
+          '优化：热合并时机改为紧随主词库就绪后执行，同步刷新词条总数并在词典检索与关联查询中加装空值防护'
+        ]
+      },
       {
         ver: 'v7.2.3',
         code: 31,
@@ -7233,7 +7268,6 @@ const html = `<!DOCTYPE html>
       loadSettings();
       initCenterOrb();
       loadEmbeddedLexicon();
-      setTimeout(() => mergeExtraRimeWords(true), 900);
       if (!loadPrefVal('yue_onboarded_v2', '')) {
         setTimeout(() => openWelcomeModal(0), 320);
       } else {

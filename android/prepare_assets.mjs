@@ -100,9 +100,16 @@ html = html.replace(
         }
 
         lexiconReady = true;
+        window._hwIndex = null;
+        try { mergeExtraRimeWords(true); } catch (e) {}
         const dotEl = document.getElementById('statusDot');
-        if (dotEl) dotEl.classList.remove('loading');
-        statusEl.textContent = \`6大白话 · \${(wordsDict.length / 10000).toFixed(1)}万词\`;
+        if (dotEl) {
+          dotEl.classList.remove('loading');
+          if (typeof isOnlineNow === 'function') dotEl.classList.toggle('offline', !isOnlineNow());
+        }
+        statusEl.textContent = (typeof isOnlineNow === 'function' && !isOnlineNow())
+          ? '已断网 · 离线模式'
+          : \`\${wordsDict.length.toLocaleString()} 词离线就绪\`;
         document.getElementById('statDict').textContent = wordsDict.length.toLocaleString();
         document.getElementById('statJp').textContent = charJpMap.size.toLocaleString();
         document.getElementById('statS2t').textContent = s2tMap.size.toLocaleString();
