@@ -109,10 +109,13 @@ flowchart TB
 
 | 离线模型包 | 体积 | 驱动引擎 | 实际能力 |
 | :--- | :---: | :--- | :--- |
+| **独立多任务情绪模型 (INT8 MLP + ONNX 接口)** | `36 KB`（内置） | 内置 MLP / `ONNX Runtime` | 预测 8 维情绪概率 + 效价/唤醒/强度连续值，按情绪浓淡实时驱动译文选词与语气词 |
 | **Rime 粤语深度扩展词库** | `2.3 MB` | 离线词库引擎 | 下载完自动解析并热合并进本机词典与粤拼检索 |
 | **PP-OCRv4 中文识图包 (Det+Rec)** | `14.9 MB` | 内置 `ONNX Runtime` | 完全断网即可框选识别图片中文并原地覆盖白话译文 |
 | **SenseVoice 中/粤语音包** | `228.2 MB` | 内置 `Sherpa-ONNX` | 完全断网自动识别**粤语与普通话**人声并静音自动停录 |
 | **Qwen2.5-0.5B 端侧大模型 (INT4)** | `313.8 MB` | 内置 `ORT-GenAI` | **无需 Termux/Ollama**，App 进程内直接断网神经翻译 |
+
+> 🧠 **开源独立情绪模型训练套件**：本仓库完整开源了中/粤对话情绪标注集、零依赖 INT8 神经 MLP 训练脚本，以及基于 `hfl/rbt3` 的 **PyTorch → INT8 ONNX Transformer 训练与导出流水线**（手机端 `LocalOnnxEmotionEngine.java` 开箱即用）。详见 [`training/emotion/README.md`](training/emotion/README.md)！
 
 > 同时支持**独立配置云端文本 AI（DeepSeek / OpenAI / 硅基流动）与视觉大模型（Qwen-VL / GPT-4o-mini / Gemini Flash / 本机 Ollama）**，支持多组模型档案一键切换与接口连通性测试。
 

@@ -100,6 +100,8 @@ public class MainActivity extends Activity {
     private LocalOnnxOcrEngine localOcrEngine;
     private LocalSherpaAsrEngine localAsrEngine;
     private LocalGenAiLlmEngine localLlmEngine;
+    private LocalOnnxEmotionEngine localEmotionEngine;
+    private String emotionMlpJson = "";
     private android.content.BroadcastReceiver netReceiver;
 
     private volatile boolean lexiconLoaded = false;
@@ -164,6 +166,10 @@ public class MainActivity extends Activity {
         localOcrEngine = new LocalOnnxOcrEngine(this);
         localAsrEngine = new LocalSherpaAsrEngine(this);
         localLlmEngine = new LocalGenAiLlmEngine(this);
+        localEmotionEngine = new LocalOnnxEmotionEngine(this);
+        try {
+            emotionMlpJson = readStreamToString(getAssets().open("emotion_mlp_int8.json"));
+        } catch (Exception ignored) { emotionMlpJson = ""; }
 
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
@@ -1052,6 +1058,7 @@ public class MainActivity extends Activity {
         if (localAsrEngine != null) localAsrEngine.release();
         if (localOcrEngine != null) localOcrEngine.release();
         if (localLlmEngine != null) localLlmEngine.release();
+        if (localEmotionEngine != null) localEmotionEngine.release();
         if (speechRecognizer != null) {
             try { speechRecognizer.destroy(); } catch (Exception ignored) {}
             speechRecognizer = null;
@@ -1066,6 +1073,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String getLexiconError() { return lexiconError; }
         @JavascriptInterface public String getS2t() { return s2tData; }
         @JavascriptInterface public String getJp() { return jpData; }
+        @JavascriptInterface public String getEmotionMlpJson() { return emotionMlpJson; }
+        @JavascriptInterface
+        public String predictEmotionLocalOnnx(final String text) {
+            if (localEmotionEngine == null || !localEmotionEngine.isReady()) return "";
+            try {
+                return localEmotionEngine.predictJson(text);
+            } catch (Exception e) {
+                AppLogger.log("ERROR", "LocalEmotion", e.getMessage());
+                return "";
+            }
+        }
         @JavascriptInterface public int getDictChunkCount() { return dictChunks.size(); }
         @JavascriptInterface public String getDictChunk(int index) {
             return (index < 0 || index >= dictChunks.size()) ? "" : dictChunks.get(index);
@@ -1254,11 +1272,13 @@ public class MainActivity extends Activity {
                 boolean ocrReady = localOcrEngine != null && localOcrEngine.isReady();
                 boolean asrReady = localAsrEngine != null && localAsrEngine.isReady();
                 boolean llmReady = localLlmEngine != null && localLlmEngine.isReady();
+                boolean emotionReady = localEmotionEngine != null && localEmotionEngine.isReady();
                 File rimeF = new File(new File(new File(getFilesDir(), "offline_models"), "yue_words_ext"), "jyut6ping3.words.dict.yaml");
                 boolean rimeReady = rimeF.isFile() && rimeF.length() > 10000;
                 o.put("ocrReady", ocrReady);
                 o.put("asrReady", asrReady);
                 o.put("llmReady", llmReady);
+                o.put("emotionReady", emotionReady);
                 o.put("rimeExtReady", rimeReady);
                 o.put("ortVersion", "1.20.0");
                 o.put("sherpaVersion", "1.10.35");
@@ -1331,6 +1351,7 @@ public class MainActivity extends Activity {
                 if ("ocr_ppv4".equals(folderName) && localOcrEngine != null) localOcrEngine.release();
                 if ("asr_sensevoice".equals(folderName) && localAsrEngine != null) localAsrEngine.release();
                 if ("llm_qwen_05b".equals(folderName) && localLlmEngine != null) localLlmEngine.release();
+                if ("emotion_onnx".equals(folderName) && localEmotionEngine != null) localEmotionEngine.release();
                 File dir = new File(new File(getFilesDir(), "offline_models"), folderName);
                 deleteRecursive(dir);
                 evalJs("window.onOfflineModelProgress && window.onOfflineModelProgress('" + jsEscape(packId) + "',0,0,0,'deleted','');");

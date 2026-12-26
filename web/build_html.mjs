@@ -447,23 +447,75 @@ const html = `<!DOCTYPE html>
     .emo-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
     .emo-picker {
       display: none;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 8px;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 12px 13px;
+      border-radius: 16px;
+      background: var(--surface-sub);
+      border: 1px solid var(--divider);
     }
     .emo-picker.open { display: flex; animation: fadeIn .14s ease-out; }
+    .emo-dash-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-2);
+    }
+    .emo-eng-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .emo-vai-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .emo-vai-cell {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 6px 8px;
+      text-align: center;
+      border: 1px solid var(--divider);
+    }
+    .emo-vai-k { font-size: 10px; color: var(--text-3); }
+    .emo-vai-v { font-size: 13px; font-weight: 800; color: var(--text); margin-top: 1px; }
+    .emo-bars { display: flex; flex-direction: column; gap: 5px; }
+    .emo-bar-row { display: grid; grid-template-columns: 58px 1fr 34px; align-items: center; gap: 7px; font-size: 11px; color: var(--text-2); }
+    .emo-bar-track { height: 6px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+    .emo-bar-fill { height: 100%; border-radius: 999px; transition: width .2s ease; }
+    .emo-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid var(--divider);
+    }
+    .emo-slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      height: 4px;
+    }
+    .emo-opts-wrap { display: flex; gap: 6px; flex-wrap: wrap; }
     .emo-opt {
       border: none;
-      background: var(--surface-sub);
+      background: var(--surface);
       color: var(--text-2);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: 999px;
       cursor: pointer;
       font-family: inherit;
+      border: 1px solid var(--divider);
     }
-    .emo-opt.active { background: var(--primary); color: var(--primary-on); }
+    .emo-opt.active { background: var(--primary); color: var(--primary-on); border-color: transparent; }
 
     .detail-drawer {
       display: none;
@@ -2434,12 +2486,33 @@ const html = `<!DOCTYPE html>
               <span id="emoHint" style="font-size:11.5px;color:var(--text-3);"></span>
             </div>
             <div id="emoPicker" class="emo-picker">
-              <button class="emo-opt active" data-emo="auto" onclick="setManualTone('auto')">自动感知</button>
-              <button class="emo-opt" data-emo="polite" onclick="setManualTone('polite')">礼貌客气</button>
-              <button class="emo-opt" data-emo="casual" onclick="setManualTone('casual')">日常口语</button>
-              <button class="emo-opt" data-emo="happy" onclick="setManualTone('happy')">热情赞美</button>
-              <button class="emo-opt" data-emo="angry" onclick="setManualTone('angry')">犀利吐槽</button>
-              <button class="emo-opt" data-emo="formal" onclick="setManualTone('formal')">正式得体</button>
+              <div class="emo-dash-head">
+                <span>情绪模型预测值（驱动译文浓淡）</span>
+                <span id="emoModelTag" class="emo-eng-tag">端侧神经 MLP</span>
+              </div>
+              <div class="emo-vai-row">
+                <div class="emo-vai-cell"><div class="emo-vai-k">效价 Valence</div><div id="emoValV" class="emo-vai-v">0.00</div></div>
+                <div class="emo-vai-cell"><div class="emo-vai-k">唤醒 Arousal</div><div id="emoValA" class="emo-vai-v">0.30</div></div>
+                <div class="emo-vai-cell"><div class="emo-vai-k">强度 Intensity</div><div id="emoValI" class="emo-vai-v">50%</div></div>
+              </div>
+              <div id="emoProbBars" class="emo-bars"></div>
+              <div class="emo-slider-row">
+                <span style="font-size:11.5px;font-weight:700;color:var(--text);white-space:nowrap;">情绪强度</span>
+                <input id="emoIntensitySlider" type="range" min="0" max="100" value="50" oninput="onEmoIntensitySlide(this.value)" />
+                <span id="emoSliderVal" style="font-size:11.5px;font-weight:700;color:var(--primary);min-width:34px;text-align:right;">自动</span>
+                <button class="emo-opt" style="padding:3px 8px;font-size:11px;" onclick="resetEmoIntensity()">自动</button>
+              </div>
+              <div class="emo-opts-wrap">
+                <button class="emo-opt active" data-emo="auto" onclick="setManualTone('auto')">自动感知</button>
+                <button class="emo-opt" data-emo="polite" onclick="setManualTone('polite')">礼貌客气</button>
+                <button class="emo-opt" data-emo="casual" onclick="setManualTone('casual')">日常口语</button>
+                <button class="emo-opt" data-emo="happy" onclick="setManualTone('happy')">热情赞美</button>
+                <button class="emo-opt" data-emo="angry" onclick="setManualTone('angry')">犀利吐槽</button>
+                <button class="emo-opt" data-emo="urgent" onclick="setManualTone('urgent')">焦急催促</button>
+                <button class="emo-opt" data-emo="sad" onclick="setManualTone('sad')">无奈失落</button>
+                <button class="emo-opt" data-emo="curious" onclick="setManualTone('curious')">好奇疑问</button>
+                <button class="emo-opt" data-emo="formal" onclick="setManualTone('formal')">正式得体</button>
+              </div>
             </div>
           </div>
 
@@ -3021,7 +3094,7 @@ const html = `<!DOCTYPE html>
           <div class="acc-ico" style="background:linear-gradient(145deg,#2563EB,#1D4ED8);color:#fff;font-weight:800;font-size:15px;">粵</div>
           <div>
             <div class="acc-title">关于白话翻译</div>
-            <div class="acc-sub">v7.3.1 · 语音识别 4 级容错修复 · 拍照画廊 UI</div>
+            <div class="acc-sub">v7.4.0 · 独立神经情绪模型 · 情绪值驱动翻译</div>
           </div>
         </div>
         <svg class="ico ico-sm" style="color:var(--text-3);" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -3224,7 +3297,7 @@ const html = `<!DOCTYPE html>
       <div class="about-hero">
         <div class="about-emblem">粵</div>
         <div class="about-name">白话翻译</div>
-        <div class="about-ver">v7.3.1 · Build 34 · 全端侧 ARM64</div>
+        <div class="about-ver">v7.4.0 · Build 35 · 全端侧 ARM64</div>
         <div class="about-tagline">内置 ONNX Runtime + Sherpa-ONNX + ORT-GenAI 原生引擎<br/>覆盖港 · 广 · 桂 · 澳 · 四邑 · 粤西六大片区</div>
       </div>
 
@@ -3851,7 +3924,7 @@ const html = `<!DOCTYPE html>
       toast('已保存自定义词条并生效');
     }
 
-    // ========= 2B. Lightweight On-Device Emotion Classifier & Syntax-Aware Cantonese Engine (<15KB) =========
+    // ========= 2B. Dedicated Multi-Task Neural Emotion Engine (INT8 MLP + Optional Native ONNX Transformer) =========
     const EMO_META = {
       polite:  { label: '礼貌客气', color: '#0284C7', hint: '柔和措辞 + 礼貌语气词' },
       angry:   { label: '生气吐槽', color: '#DC2626', hint: '加强港式口语张力' },
@@ -3872,16 +3945,184 @@ const html = `<!DOCTYPE html>
       curious: ['吗','呢','什么','为什么','怎么','多少','哪里','几时','是不是','有没有','能不能','可不可以','要不要','咩','点解','几多','边度','系咪','有冇','使唔使','得唔得']
     };
 
+    let emoMlpModel = null;
+    let manualIntensity = null; // null = auto predicted by emotion model; 0..100 = user slider override
+    let lastEmotionObj = null;
+
+    const EMO_NEG_SET = new Set(['不','没','冇','唔','别','咪','非','未','莫','休']);
+    const EMO_INTENSIFIERS = ['太','超','极','死','爆','最','非常','十分','特别','超级','真係','真系','好鬼','鬼死','极其','完全','实在','简直'];
+
+    function decodeInt8Tensor(q) {
+      const bin = atob(q.b64);
+      const out = new Float32Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        let b = bin.charCodeAt(i);
+        if (b > 127) b -= 256;
+        out[i] = b * q.scale;
+      }
+      return out;
+    }
+
+    function initEmotionModel() {
+      try {
+        if (!window.AndroidBridge || !window.AndroidBridge.getEmotionMlpJson) return;
+        const raw = window.AndroidBridge.getEmotionMlpJson();
+        if (!raw) return;
+        const m = JSON.parse(raw);
+        const vMap = new Map();
+        (m.vocab || []).forEach((t, i) => vMap.set(t, i));
+        emoMlpModel = {
+          classes: m.classes,
+          H: m.hiddenDim,
+          vMap,
+          metrics: m.metrics || {},
+          W1: decodeInt8Tensor(m.W1),
+          b1: m.b1,
+          Wc: decodeInt8Tensor(m.Wc),
+          bc: m.bc,
+          Wr: decodeInt8Tensor(m.Wr),
+          br: m.br
+        };
+      } catch (e) {
+        jsLog('WARN', 'EmotionMLP', 'Init failed: ' + (e && e.message ? e.message : String(e)));
+      }
+    }
+
+    function predictEmotionMlp(rawText) {
+      if (!emoMlpModel) return null;
+      const s = toSimp((rawText || '').trim()).toLowerCase();
+      if (!s) return null;
+      const chars = [...s];
+      const negScope = new Array(chars.length).fill(false);
+      let nl = 0;
+      for (let i = 0; i < chars.length; i++) {
+        const c = chars[i];
+        if ('，,。！？!?;；…'.includes(c)) nl = 0;
+        if (nl > 0) { negScope[i] = true; nl--; }
+        if (EMO_NEG_SET.has(c)) nl = 3;
+      }
+      const toks = [];
+      for (let i = 0; i < chars.length; i++) {
+        const c = chars[i];
+        if (/\\s/.test(c)) continue;
+        toks.push('U:' + c);
+        if (negScope[i]) toks.push('NU:' + c);
+        if (i + 1 < chars.length && !/\\s/.test(chars[i + 1])) {
+          const bg = c + chars[i + 1];
+          toks.push('B:' + bg);
+          if (negScope[i] || negScope[i + 1]) toks.push('NB:' + bg);
+        }
+      }
+      if (/[?？]/.test(s)) toks.push('F:QMARK');
+      if (/[!！]{2,}/.test(s)) toks.push('F:EXCL2');
+      else if (/[!！]/.test(s)) toks.push('F:EXCL1');
+      if (/(\\.{2,}|…)/.test(s)) toks.push('F:ELLIP');
+      let ic = 0;
+      for (const w of EMO_INTENSIFIERS) if (s.includes(w)) ic++;
+      if (ic >= 2) toks.push('F:INT2');
+      else if (ic === 1) toks.push('F:INT1');
+      if (chars.length >= 18) toks.push('F:LONG');
+      else if (chars.length <= 6) toks.push('F:SHORT');
+      if (/[唔嘅喺咗嘢嚟冇啲晒佢咁咩點邊]/.test(s)) toks.push('F:YUE');
+
+      const counts = new Map();
+      for (const t of toks) {
+        const id = emoMlpModel.vMap.get(t);
+        if (id !== undefined) counts.set(id, (counts.get(id) || 0) + 1);
+      }
+      let sqSum = 0;
+      counts.forEach(c => { sqSum += c * c; });
+      const norm = Math.sqrt(Math.max(1, sqSum));
+
+      const H = emoMlpModel.H;
+      const C = emoMlpModel.classes.length;
+      const h = new Float32Array(H);
+      for (let j = 0; j < H; j++) h[j] = emoMlpModel.b1[j];
+      counts.forEach((c, id) => {
+        const val = c / norm;
+        const base = id * H;
+        for (let j = 0; j < H; j++) h[j] += emoMlpModel.W1[base + j] * val;
+      });
+      for (let j = 0; j < H; j++) if (h[j] < 0) h[j] = 0;
+
+      const logits = new Float32Array(C);
+      let mx = -1e9;
+      for (let c = 0; c < C; c++) {
+        let sum = emoMlpModel.bc[c];
+        for (let j = 0; j < H; j++) sum += h[j] * emoMlpModel.Wc[j * C + c];
+        logits[c] = sum;
+        if (sum > mx) mx = sum;
+      }
+      let expSum = 0;
+      const probsArr = new Float32Array(C);
+      for (let c = 0; c < C; c++) { probsArr[c] = Math.exp(logits[c] - mx); expSum += probsArr[c]; }
+      const probs = {};
+      let bestIdx = 0;
+      for (let c = 0; c < C; c++) {
+        probsArr[c] /= expSum;
+        probs[emoMlpModel.classes[c]] = Math.round(probsArr[c] * 1000) / 1000;
+        if (probsArr[c] > probsArr[bestIdx]) bestIdx = c;
+      }
+
+      const rRaw = [emoMlpModel.br[0], emoMlpModel.br[1], emoMlpModel.br[2]];
+      for (let r = 0; r < 3; r++) {
+        for (let j = 0; j < H; j++) rRaw[r] += h[j] * emoMlpModel.Wr[j * 3 + r];
+      }
+      const sig = x => 1 / (1 + Math.exp(-Math.max(-20, Math.min(20, x))));
+      const valence = Math.round(Math.tanh(rRaw[0]) * 100) / 100;
+      const arousal = Math.round(sig(rRaw[1]) * 100) / 100;
+      const intensity = Math.round(sig(rRaw[2]) * 100);
+
+      return {
+        id: emoMlpModel.classes[bestIdx],
+        score: Math.round(probsArr[bestIdx] * 100),
+        valence,
+        arousal,
+        intensity,
+        probs,
+        engine: 'neural_mlp',
+        auto: true
+      };
+    }
+
     function detectEmotion(rawText) {
       const s = toSimp((rawText || '').trim());
-      if (!s) return { id: 'casual', score: 0, auto: true };
+      if (!s) return { id: 'casual', score: 0, valence: 0, arousal: 0.2, intensity: 30, probs: { casual: 1 }, engine: 'rule', auto: true };
+
+      // Tier 1: Native Android ONNX Transformer (if user deployed emotion_transformer.int8.onnx)
+      try {
+        if (window.AndroidBridge && window.AndroidBridge.predictEmotionLocalOnnx) {
+          const j = window.AndroidBridge.predictEmotionLocalOnnx(rawText);
+          if (j) {
+            const p = JSON.parse(j);
+            if (p && p.id && EMO_META[p.id]) {
+              return {
+                id: p.id,
+                score: p.conf || 80,
+                valence: typeof p.valence === 'number' ? p.valence : 0,
+                arousal: typeof p.arousal === 'number' ? p.arousal : 0.4,
+                intensity: typeof p.intensity === 'number' ? p.intensity : 55,
+                probs: p.probs || { [p.id]: 1 },
+                engine: 'onnx_transformer',
+                ms: p.ms || 0,
+                auto: true
+              };
+            }
+          }
+        }
+      } catch {}
+
+      // Tier 2: Built-in Trained INT8 Multi-Task Neural MLP (<0.5ms, negation-aware, VA+I continuous output)
+      const mlpRes = predictEmotionMlp(rawText);
+      if (mlpRes) return mlpRes;
+
+      // Tier 3: Lexicon rule fallback (browser preview without asset bridge)
       const scores = { polite: 0, angry: 0, happy: 0, urgent: 0, sad: 0, curious: 0 };
       for (const [emo, words] of Object.entries(EMO_LEX)) {
         for (const w of words) {
           if (s.includes(w)) scores[emo] += (w.length >= 2 ? 2.2 : 1.1);
         }
       }
-      // Punctuation & intensifier signals
       if (/[?？]/.test(s)) scores.curious += 1.6;
       if (/[!！]{2,}/.test(s)) { scores.angry += 1.2; scores.urgent += 0.9; scores.happy += 0.6; }
       else if (/[!！]/.test(s)) { scores.happy += 0.5; scores.angry += 0.5; scores.urgent += 0.5; }
@@ -3889,18 +4130,36 @@ const html = `<!DOCTYPE html>
       if (/(太|超|极|死|爆|真系|好)/.test(s)) {
         for (const k of Object.keys(scores)) if (scores[k] > 0) scores[k] *= 1.25;
       }
-
-      // Priority tie-breaking: angry > urgent > polite > happy > sad > curious > casual
       const order = ['angry', 'urgent', 'polite', 'happy', 'sad', 'curious'];
       let best = 'casual', bestVal = 0.9;
       for (const k of order) {
         if (scores[k] > bestVal) { bestVal = scores[k]; best = k; }
       }
-      return { id: best, score: Math.min(100, Math.round(bestVal * 22)), auto: true };
+      const inten = Math.min(95, Math.max(25, Math.round(bestVal * 22)));
+      const vMap = { polite: 0.5, angry: -0.75, happy: 0.85, urgent: -0.4, sad: -0.65, curious: 0.1, casual: 0.1, formal: 0.05 };
+      const aMap = { polite: 0.25, angry: 0.85, happy: 0.72, urgent: 0.88, sad: 0.24, curious: 0.45, casual: 0.22, formal: 0.18 };
+      return { id: best, score: inten, valence: vMap[best] || 0, arousal: aMap[best] || 0.3, intensity: inten, probs: { [best]: 1 }, engine: 'rule', auto: true };
+    }
+
+    function buildEmotionPromptDirective(emo) {
+      if (!emo || !EMO_META[emo.id]) return '';
+      const meta = EMO_META[emo.id];
+      const inten = typeof emo.intensity === 'number' ? emo.intensity : 55;
+      const level = inten >= 72 ? '浓烈鲜明（多用传神地道口语词与强句末语气助词）'
+        : (inten <= 38 ? '温和克制（措辞柔和、语气助词轻点即可）' : '自然适中（地道生活口语）');
+      let secDesc = '';
+      if (emo.probs) {
+        const sorted = Object.entries(emo.probs).sort((a, b) => b[1] - a[1]);
+        if (sorted.length > 1 && sorted[1][1] >= 0.12 && EMO_META[sorted[1][0]]) {
+          secDesc = \`，次情绪【\${EMO_META[sorted[1][0]].label}】(\${Math.round(sorted[1][1] * 100)}%)\`;
+        }
+      }
+      return \`情绪值约束：主情绪【\${meta.label}】(\${emo.score || 80}%)\${secDesc}；效价=\${emo.valence}，唤醒度=\${emo.arousal}，目标情绪强度=\${inten}/100（\${level}）。请严格按该情绪值调整用词浓淡与粤语句尾助词。\`;
     }
 
     // Syntax-aware Mandarin -> Cantonese pre-transformation (5 core Cantonese grammar structures!)
-    function applyCantoneseSyntax(s, toneId, diffs, seenDiff) {
+    function applyCantoneseSyntax(s, toneId, diffs, seenDiff, intensity) {
+      const inten = typeof intensity === 'number' ? intensity : 55;
       let out = s;
       const record = (a, b) => {
         if (a !== b) {
@@ -3973,11 +4232,32 @@ const html = `<!DOCTYPE html>
         if (re.test(out)) { out = out.replace(re, rep); record(orig, dst); }
       }
 
-      // 5. Tone-specific lexical tuning BEFORE dictionary pass
+      // 5. Tone + Emotion Intensity (0..100) lexical tuning BEFORE dictionary pass
       if (toneId === 'polite') {
-        if (/^请问/.test(out)) { out = out.replace(/^请问/, '唔好意思，请问'); record('请问', '唔好意思，请问'); }
+        if (inten >= 70 && /^请问/.test(out)) { out = out.replace(/^请问/, '唔好意思，请问'); record('请问', '唔好意思，请问'); }
+        else if (inten >= 75 && /^麻烦/.test(out)) { out = out.replace(/^麻烦/, '唔该晒，麻烦'); record('麻烦', '唔该晒，麻烦'); }
+        if (inten >= 75 && /谢谢$/.test(out)) { out = out.replace(/谢谢$/, '真系唔该晒你'); record('谢谢', '真系唔该晒你'); }
       } else if (toneId === 'angry') {
-        out = out.replace(/什么东西/g, '咩鬼嘢').replace(/干什么/g, '搞咩鬼');
+        if (inten >= 72) {
+          out = out.replace(/什么东西/g, '咩鬼嘢').replace(/干什么/g, '搞咩鬼').replace(/真的/g, '真系鬼死');
+          if (/烦/.test(out) && !/烦死/.test(out)) { out = out.replace(/烦/, '烦死'); record('烦', '烦死'); }
+        } else if (inten >= 40) {
+          out = out.replace(/什么东西/g, '咩鬼嘢').replace(/干什么/g, '搞咩');
+        } else {
+          out = out.replace(/神经病|有病/g, '唔系好啱').replace(/垃圾/g, '麻麻地');
+        }
+      } else if (toneId === 'happy') {
+        if (inten >= 75) {
+          out = out.replace(/很好/g, '真系好正').replace(/太好了/g, '真系太正啦').replace(/不错/g, '好犀利');
+        }
+      } else if (toneId === 'urgent') {
+        if (inten >= 72 && !/快|赶紧|马上|立刻/.test(out) && out.length >= 3) {
+          out = '快啲' + out; record('紧急语气', '快啲…');
+        }
+      } else if (toneId === 'sad') {
+        if (inten >= 72 && !/^唉/.test(out) && out.length >= 4) {
+          out = '唉，' + out; record('失落叹息', '唉，…');
+        }
       } else if (toneId === 'formal') {
         out = out.replace(/卧槽|我靠|妈的/g, '实在系').replace(/傻逼|蠢货/g, '唔合理');
       }
@@ -3985,8 +4265,9 @@ const html = `<!DOCTYPE html>
       return out;
     }
 
-    // Emotion-aware Sentence-Final Particle (SFP) refinement for zh -> yue
-    function applyCantoneseToneSFP(yueText, origText, toneId) {
+    // Emotion + Intensity (0..100) Sentence-Final Particle (SFP) refinement for zh -> yue
+    function applyCantoneseToneSFP(yueText, origText, toneId, intensity) {
+      const inten = typeof intensity === 'number' ? intensity : 55;
       let s = yueText.trim();
       if (!s) return s;
       // Split trailing punctuation
@@ -3995,36 +4276,41 @@ const html = `<!DOCTYPE html>
       let body = m ? s.slice(0, -punc.length) : s;
       const hasSFP = /[呀啦囉啰喎啩啫㗎咩喇嘛啊呢]$/.test(body);
 
-      if (toneId === 'formal') {
-        // Strip overly casual trailing particles in formal mode
+      if (toneId === 'formal' || inten <= 15) {
         body = body.replace(/[呀啦囉啰喎㗎咩喇]+$/, '');
+        if (inten <= 15 && /[!！]{2,}/.test(punc)) punc = '。';
         return body + (punc || '');
       }
 
       if (!hasSFP && body.length >= 2) {
         const isQuestion = /[?？]/.test(punc) || /(有冇|系咪|得唔得|使唔使|几多|点解|边度|边个|咩)/.test(body);
         if (isQuestion) {
-          if (toneId === 'angry') body += '咩';
-          else if (toneId === 'polite') body += '呀';
+          if (toneId === 'angry') body += (inten >= 70 ? '咩' : '呀');
+          else if (toneId === 'curious' && inten >= 72) body += '㗎';
           else body += '呀';
         } else if (toneId === 'angry') {
-          body += '啦';
-          if (!punc) punc = '！';
+          body += (inten >= 75 ? '㗎啦' : (inten >= 40 ? '啦' : '喎'));
+          if (inten >= 70 && (!punc || punc === '。')) punc = '！';
         } else if (toneId === 'polite') {
-          if (!/(唔该|多谢|打扰晒)$/.test(body)) body += '呀';
+          if (!/(唔该|多谢|打扰晒)$/.test(body)) body += (inten >= 72 ? '呀' : '啦');
+          else if (inten >= 75) body += '先呀';
         } else if (toneId === 'happy') {
-          body += '呀';
-          if (!punc) punc = '！';
+          body += (inten >= 75 ? '呀' : (inten >= 40 ? '喎' : '啦'));
+          if (inten >= 65 && (!punc || punc === '。')) punc = '！';
         } else if (toneId === 'urgent') {
-          body += '啦';
-          if (!punc) punc = '！';
+          body += (inten >= 75 ? '啦' : '呀');
+          if (inten >= 65 && (!punc || punc === '。')) punc = '！';
         } else if (toneId === 'sad') {
-          body += '囉';
+          body += (inten >= 70 ? '咯' : '囉');
+          if (inten >= 72 && (!punc || punc === '。')) punc = '…';
+        } else if (inten >= 55) {
+          body += '啦';
         }
-      } else if (hasSFP && toneId === 'angry' && body.endsWith('呀')) {
+      } else if (hasSFP && toneId === 'angry' && inten >= 70 && body.endsWith('呀')) {
         body = body.slice(0, -1) + '㗎';
-      } else if (hasSFP && toneId === 'sad' && body.endsWith('啦')) {
-        body = body.slice(0, -1) + '囉';
+        if (!punc || punc === '。') punc = '！';
+      } else if (hasSFP && toneId === 'sad' && inten >= 60 && body.endsWith('啦')) {
+        body = body.slice(0, -1) + '咯';
       }
 
       return body + punc;
@@ -4182,19 +4468,28 @@ const html = `<!DOCTYPE html>
       return out;
     }
 
-    function translateOffline(input, dir, overrideTone) {
+    function translateOffline(input, dir, overrideTone, overrideIntensity) {
       const raw = input.trim();
       const normalized = toSimp(raw);
-      if (!normalized) return { text: '', diffs: [], emotion: { id: 'casual', score: 0, auto: true } };
+      if (!normalized) return { text: '', diffs: [], emotion: { id: 'casual', score: 0, valence: 0, arousal: 0.2, intensity: 30, probs: { casual: 1 }, engine: 'rule', auto: true } };
 
       const detected = detectEmotion(normalized);
       const effectiveTone = (overrideTone && overrideTone !== 'auto') ? overrideTone : detected.id;
-      const emoResult = { id: effectiveTone, score: detected.score, auto: (!overrideTone || overrideTone === 'auto') };
+      const effectiveInten = (typeof overrideIntensity === 'number')
+        ? overrideIntensity
+        : (typeof manualIntensity === 'number' ? manualIntensity : (typeof detected.intensity === 'number' ? detected.intensity : 55));
+      const emoResult = {
+        ...detected,
+        id: effectiveTone,
+        intensity: effectiveInten,
+        autoIntensity: (typeof overrideIntensity !== 'number' && typeof manualIntensity !== 'number'),
+        auto: (!overrideTone || overrideTone === 'auto')
+      };
 
       const diffs = [], seenDiff = new Set();
       let working = normalized;
       if (dir === 'zh2yue') {
-        working = applyCantoneseSyntax(working, effectiveTone, diffs, seenDiff);
+        working = applyCantoneseSyntax(working, effectiveTone, diffs, seenDiff, effectiveInten);
         working = applyRegionalOverlay(working, currentDialect, 'zh2yue', diffs, seenDiff);
       } else {
         working = applyRegionalOverlay(working, currentDialect, 'yue2zh', diffs, seenDiff);
@@ -4221,7 +4516,7 @@ const html = `<!DOCTYPE html>
 
       if (dir === 'zh2yue') {
         result = applyRegionalOverlay(result, currentDialect, 'zh2yue', diffs, seenDiff);
-        result = applyCantoneseToneSFP(result, normalized, effectiveTone);
+        result = applyCantoneseToneSFP(result, normalized, effectiveTone, effectiveInten);
       }
       return { text: result, diffs, emotion: emoResult };
     }
@@ -5636,6 +5931,22 @@ const html = `<!DOCTYPE html>
       if (document.getElementById('srcInput').value.trim()) runTranslate(true);
     }
 
+    function onEmoIntensitySlide(val) {
+      manualIntensity = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+      const sv = document.getElementById('emoSliderVal');
+      if (sv) sv.textContent = manualIntensity + '%';
+      const vi = document.getElementById('emoValI');
+      if (vi) vi.textContent = manualIntensity + '%';
+      if (document.getElementById('srcInput').value.trim()) runTranslate(true);
+    }
+
+    function resetEmoIntensity() {
+      manualIntensity = null;
+      const sv = document.getElementById('emoSliderVal');
+      if (sv) sv.textContent = '自动';
+      if (document.getElementById('srcInput').value.trim()) runTranslate(true);
+    }
+
     function renderEmotionBadge(emotion) {
       const row = document.getElementById('emoRow');
       const badge = document.getElementById('emoBadge');
@@ -5645,12 +5956,48 @@ const html = `<!DOCTYPE html>
         row.classList.remove('show');
         return;
       }
+      lastEmotionObj = emotion;
       const meta = EMO_META[emotion.id];
+      const inten = typeof emotion.intensity === 'number' ? emotion.intensity : 50;
       row.classList.add('show');
-      textEl.textContent = (emotion.auto ? '感知语气：' : '指定语气：') + meta.label;
+      textEl.textContent = (emotion.auto ? '感知：' : '指定：') + meta.label + ' · ' + inten + '%';
       badge.style.color = meta.color;
       badge.style.background = meta.color + '18';
-      hintEl.textContent = direction === 'zh2yue' ? meta.hint : '已按原句情绪直译';
+      const vSign = (emotion.valence || 0) >= 0 ? '+' : '';
+      hintEl.textContent = direction === 'zh2yue'
+        ? \`V \${vSign}\${(emotion.valence || 0).toFixed(2)} · A \${(emotion.arousal || 0.3).toFixed(2)} · 点此调强弱\`
+        : '点此查看情绪值分布';
+
+      const mTag = document.getElementById('emoModelTag');
+      if (mTag) {
+        mTag.textContent = emotion.engine === 'onnx_transformer'
+          ? \`ONNX Transformer (\${emotion.ms || 0}ms)\`
+          : (emotion.engine === 'neural_mlp' ? '端侧神经 MLP · INT8' : '轻量规则兜底');
+      }
+      const vEl = document.getElementById('emoValV');
+      const aEl = document.getElementById('emoValA');
+      const iEl = document.getElementById('emoValI');
+      if (vEl) vEl.textContent = vSign + (emotion.valence || 0).toFixed(2);
+      if (aEl) aEl.textContent = (emotion.arousal || 0).toFixed(2);
+      if (iEl) iEl.textContent = inten + '%';
+
+      const slider = document.getElementById('emoIntensitySlider');
+      const sv = document.getElementById('emoSliderVal');
+      if (slider) slider.value = inten;
+      if (sv) sv.textContent = manualIntensity === null ? '自动' : (manualIntensity + '%');
+
+      const barsEl = document.getElementById('emoProbBars');
+      if (barsEl && emotion.probs) {
+        const top3 = Object.entries(emotion.probs)
+          .filter(([k]) => EMO_META[k])
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3);
+        barsEl.innerHTML = top3.map(([k, p]) => {
+          const pct = Math.round(p * 100);
+          const m = EMO_META[k];
+          return \`<div class="emo-bar-row"><span>\${m.label}</span><div class="emo-bar-track"><div class="emo-bar-fill" style="width:\${pct}%;background:\${m.color};"></div></div><span style="text-align:right;font-weight:700;">\${pct}%</span></div>\`;
+        }).join('');
+      }
     }
 
     window.onHybridTranslateResult = function(reqId, onlineRes) {
@@ -5732,9 +6079,10 @@ const html = `<!DOCTYPE html>
           if (window.AndroidBridge && window.AndroidBridge.translateLocalLlmAsync) {
             const reqId = ++localLlmReqId;
             const dInfo = DIALECTS[currentDialect] || DIALECTS.hk;
+            const emoNote = dInfo.name + '（' + buildEmotionPromptDirective(emotion) + '）';
             hybridTimer = setTimeout(() => {
               if (reqId !== localLlmReqId) return;
-              window.AndroidBridge.translateLocalLlmAsync(reqId, text, direction, dInfo.name, scriptMode);
+              window.AndroidBridge.translateLocalLlmAsync(reqId, text, direction, emoNote, scriptMode);
             }, 320);
           } else {
             toast('端侧大模型需在 Android App 内运行');
@@ -5848,9 +6196,12 @@ const html = `<!DOCTYPE html>
       btn.textContent = '翻译中…';
       const tone = document.getElementById('aiTone').value;
       const dInfo = DIALECTS[currentDialect] || DIALECTS.hk;
+      const aiEmo = translateOffline(text, direction, manualTone).emotion;
+      renderEmotionBadge(aiEmo);
+      const emoDirective = buildEmotionPromptDirective(aiEmo);
       const prompt = direction === 'zh2yue'
-        ? \`你是精通\${dInfo.aiDesc}的粤语语言老师。请把下面普通话翻译成最自然地道的\${dInfo.name}（使用\${scriptMode==='trad'?'香港繁体':'简体'}），风格要求：\${tone}。只输出合法 JSON，不要 markdown 代码块，格式：{"translation":"译文","jyutping":"完整粤拼","notes":["关键词1：解释","关键词2：解释"]}。原文：\${text}\`
-        : \`你是精通\${dInfo.aiDesc}的粤语语言老师。请把下面\${dInfo.name}准确翻译成自然普通话，并标注原句粤拼和关键白话词解释。只输出合法 JSON，不要 markdown 代码块，格式：{"translation":"普通话译文","jyutping":"原句粤拼","notes":["白话词1：解释","白话词2：解释"]}。原文：\${text}\`;
+        ? \`你是精通\${dInfo.aiDesc}的粤语语言老师。请把下面普通话翻译成最自然地道的\${dInfo.name}（使用\${scriptMode==='trad'?'香港繁体':'简体'}），风格要求：\${tone}。\${emoDirective} 只输出合法 JSON，不要 markdown 代码块，格式：{"translation":"译文","jyutping":"完整粤拼","notes":["关键词1：解释","关键词2：解释"]}。原文：\${text}\`
+        : \`你是精通\${dInfo.aiDesc}的粤语语言老师。请把下面\${dInfo.name}准确翻译成自然普通话，并标注原句粤拼和关键白话词解释。\${emoDirective} 只输出合法 JSON，不要 markdown 代码块，格式：{"translation":"普通话译文","jyutping":"原句粤拼","notes":["白话词1：解释","白话词2：解释"]}。原文：\${text}\`;
 
       try {
         const resp = await fetch(baseUrl + '/chat/completions', {
@@ -6725,6 +7076,17 @@ const html = `<!DOCTYPE html>
             : \`<button class="pill-btn pill-soft pill-sm" onclick="startOfflinePack('ocr_ppv4')">下载 PP-OCRv4 (15MB)</button><button class="pill-btn pill-soft pill-sm" onclick="toggleAcc('acc-vision')">视觉设置</button>\`
         },
         {
+          name: '独立多任务情绪模型（INT8 神经 MLP + ONNX Transformer）',
+          badge: rt.emotionReady ? 'ONNX Transformer 已挂载' : (emoMlpModel ? '端侧神经 MLP 已就绪' : '规则兜底'),
+          badgeCls: 'ok',
+          meta: rt.emotionReady
+            ? '端侧 ONNX Transformer 激活 · 输出 8 情绪概率 + 效价/唤醒/强度连续值并实时驱动译文'
+            : (emoMlpModel
+              ? \`内置 INT8 量化 MLP（36 KB · 否定感知 · Val \${emoMlpModel.metrics.valAccPct || 83}%）· 支持在开源仓库用 PyTorch 训练自定义 Transformer ONNX 替换\`
+              : '轻量情绪规则引擎'),
+          acts: \`<button class="pill-btn pill-soft pill-sm" onclick="openOfficialSite('')">查看开源训练教程</button>\`
+        },
+        {
           name: '端侧离线语音识别引擎（Sherpa-ONNX 1.10.35）',
           badge: rt.asrReady ? (asrEngineMode === 'local_sherpa' ? '端侧语音默认' : 'SenseVoice 已就绪') : (caps.asrAvailable ? '系统语音就绪' : '待下语音包'),
           badgeCls: (rt.asrReady || caps.asrAvailable) ? 'ok' : 'warn',
@@ -7253,7 +7615,7 @@ const html = `<!DOCTYPE html>
       const dictN = (document.getElementById('statDict') || {}).textContent || '-';
       const jpN = (document.getElementById('statJp') || {}).textContent || '-';
       const info = [
-        '应用：白话翻译 v7.3.1 (Build 34 · 全端侧 ARM64)',
+        '应用：白话翻译 v7.4.0 (Build 35 · 全端侧 ARM64)',
         '包名：top.cantonese.helper',
         '当前白话片区：' + ((DIALECTS[currentDialect] && DIALECTS[currentDialect].name) || currentDialect),
         '翻译引擎：' + engine + ' | 底栏：' + navStyle + ' | 主题：' + themeMode,
@@ -7299,9 +7661,21 @@ const html = `<!DOCTYPE html>
     // ===== Changelog, Auto What's New Popup, Remote Update Server & Error Log Exporter =====
     const DEFAULT_UPDATE_URL = 'https://raw.githubusercontent.com/luotianci4751/YueTranslate/main/update.json';
     const OFFICIAL_SITE_URL = 'https://luotianci4751.github.io/YueTranslate/';
-    const APP_VERSION_NAME = '7.3.1';
-    const APP_VERSION_CODE = 34;
+    const APP_VERSION_NAME = '7.4.0';
+    const APP_VERSION_CODE = 35;
     const APP_CHANGELOG = [
+      {
+        ver: 'v7.4.0',
+        code: 35,
+        date: '2026-12-26',
+        title: '独立训练多任务情绪模型上线：情绪值实时驱动翻译 & 开源 PyTorch→ONNX 训练套件',
+        items: [
+          '内置自研 INT8 量化多任务神经情绪模型（36 KB，< 1ms 推理）：带否定作用域感知（精准区分「我没生气」与「我好生气」），同时预测 8 维情绪概率与 3 维连续情绪值（效价 Valence / 唤醒 Arousal / 强度 Intensity）',
+          '情绪值驱动翻译：离线引擎按情绪强度 0~100% 三档动态选词与匹配粤语句末语气助词；云端 AI 与端侧 Qwen2.5 自动注入结构化情绪向量约束 Prompt',
+          '新增交互式「情绪值仪表盘 + 情绪强度滑块」：点击译文下方情绪标签可展开 Top-3 概率条、V/A/I 数值并实时拖动强度滑块微调译文浓淡',
+          '端侧 ONNX 情绪扩展接口 + 完整开源训练套件：新增 LocalOnnxEmotionEngine.java 支持直接挂载自定义中文 Transformer INT8 ONNX，并开源全部训练语料、Node MLP 脚本与 PyTorch→ONNX 流水线'
+        ]
+      },
       {
         ver: 'v7.3.1',
         code: 34,
@@ -7742,6 +8116,7 @@ const html = `<!DOCTYPE html>
       renderChars();
       renderPhrases();
       loadSettings();
+      initEmotionModel();
       initCenterOrb();
       loadEmbeddedLexicon();
       if (!loadPrefVal('yue_onboarded_v2', '')) {

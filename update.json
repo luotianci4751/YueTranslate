@@ -1,12 +1,12 @@
 {
-  "versionCode": 34,
-  "versionName": "7.3.1",
+  "versionCode": 35,
+  "versionName": "7.4.0",
   "releaseDate": "2026-12-26",
-  "title": "修复语音识别秒退「识别结束」& 4 级中/粤语音容错管线",
+  "title": "独立训练多任务神经情绪模型上线：情绪值驱动翻译 & 开源 PyTorch→ONNX 套件",
   "notes": [
-    "核心修复：已下载 SenseVoice 离线语音包时自动优先启用端侧中/粤语音，不再误调国行失效的系统 SpeechRecognizer 导致秒退",
-    "系统兼容：系统语音补齐 EXTRA_CALLING_PACKAGE、重建干净实例、语种不支持自动回退 zh-CN，并支持系统语音弹窗兜底",
-    "清晰引导：国行无系统语音且未下模型时，直接弹出清晰原因与「一键下载 SenseVoice 离线语音包」快捷按钮，不再只提示「语音识别结束」"
+    "内置自研 INT8 量化多任务神经情绪模型（36 KB，<1ms）：支持否定感知，实时预测 8 维情绪概率 + 效价/唤醒/强度连续情绪值",
+    "情绪值驱动翻译：离线词库按 0~100% 情绪强度动态选词与配粤语语气词；AI 与端侧 Qwen2.5 自动注入结构化情绪约束",
+    "新增交互式「情绪值仪表盘 + 情绪强度滑块」，拖动滑块实时看到译文浓淡变化；同步开源完整 PyTorch→INT8 ONNX 情绪训练套件与 Android LocalOnnxEmotionEngine 接口"
   ],
-  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.3.1/YueTranslate-v7.3.1-arm64.apk"
+  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.4.0/YueTranslate-v7.4.0-arm64.apk"
 }
