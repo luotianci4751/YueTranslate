@@ -1,0 +1,43 @@
+name: 错误报告 / Bug 反馈
+description: 反馈闪退、拍照覆盖排版异常、语音识别或端侧模型推理问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！建议先在 App 内打开 **设置 → 存储与数据管理 → 运行日志与报错反馈**，点击 **「复制全部诊断日志」** 粘贴到下方日志框，能帮助最快定位问题。
+  - type: dropdown
+    id: module
+    attributes:
+      label: 出错模块
+      options:
+        - 拍照识图与原图文字覆盖 (OCR / Canvas)
+        - 实时语音同传 (系统 ASR / 端侧 SenseVoice)
+        - 文本翻译 / 6 大白话片区切换
+        - 端侧离线大模型 (Qwen2.5 ORT-GenAI)
+        - 离线模型包下载管理
+        - 桌面小组件 / 悬浮球翻译
+        - 界面交互 / 底栏大圆键手势 / 闪退
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 应用版本与设备信息
+      placeholder: "例如：v7.1.1 · 小米 15S Pro · Android 17 / HyperOS 4"
+    validations:
+      required: true
+  - type: textarea
+    id: desc
+    attributes:
+      label: 问题描述与复现步骤
+      placeholder: "请简述你做了什么操作、预期效果和实际出现了什么问题…"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: App 导出的诊断与报错日志（可选但强烈推荐）
+      render: text
+      placeholder: "粘贴来自 App「设置 → 运行日志与报错反馈」的完整日志…"

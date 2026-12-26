@@ -1,0 +1,26 @@
+name: 白话词条纠错 / 地域口语投稿
+description: 补充或纠正香港、广州、广西、澳门、台山四邑、粤西等地地道白话表达
+title: "[词库] "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: region
+    attributes:
+      label: 所属白话片区
+      options:
+        - 香港白话
+        - 广州白话
+        - 广西白话
+        - 澳门白话
+        - 台山·四邑白话
+        - 粤西·珠三角白话
+        - 全粤语通用
+    validations:
+      required: true
+  - type: textarea
+    id: entries
+    attributes:
+      label: 词条内容（格式：普通话 = 地道白话，附例句或粤拼更佳）
+      placeholder: "例如：\n下班 = 落班（广州/广西）\n回家 = 返歸（四邑/粤西）"
+    validations:
+      required: true

@@ -3,25 +3,23 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/luotianci4751/YueTranslate/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/luotianci4751/YueTranslate?color=2563EB&label=最新版本" /></a>
+  <a href="https://github.com/luotianci4751/YueTranslate/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/luotianci4751/YueTranslate?color=2563EB&label=Release" /></a>
+  <a href="https://luotianci4751.github.io/YueTranslate/"><img alt="Website" src="https://img.shields.io/badge/Official%20Site-Online-0EA5E9.svg" /></a>
   <img alt="Android" src="https://img.shields.io/badge/Android-8.0%2B%20(arm64--v8a)-10B981.svg" />
-  <img alt="APK Size" src="https://img.shields.io/badge/APK-~15%20MB%20(含三大端侧推理引擎)-6366F1.svg" />
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/Code%20License-MIT-0EA5E9.svg" /></a>
-  <a href="THIRD_PARTY_NOTICES.md"><img alt="Lexicon" src="https://img.shields.io/badge/粵典词库-NCODL%201.0-F59E0B.svg" /></a>
+  <img alt="APK Size" src="https://img.shields.io/badge/APK-~15%20MB-6366F1.svg" />
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-3B82F6.svg" /></a>
 </p>
 
 <p align="center">
+  <a href="https://luotianci4751.github.io/YueTranslate/"><strong>官方展示网站 &amp; 在线试玩</strong></a>
+  &nbsp;·&nbsp;
   <a href="https://github.com/luotianci4751/YueTranslate/releases/latest"><strong>下载最新 APK</strong></a>
   &nbsp;·&nbsp;
-  <a href="#-为什么做白话翻译">项目初衷</a>
+  <a href="https://luotianci4751.github.io/YueTranslate/#feedback"><strong>错误报告提交</strong></a>
   &nbsp;·&nbsp;
-  <a href="#-端侧-ai-架构">端侧架构</a>
+  <a href="#端侧-ai-架构">端侧架构</a>
   &nbsp;·&nbsp;
-  <a href="#-快速上手指南">快速上手</a>
-  &nbsp;·&nbsp;
-  <a href="#-从零编译">从零编译</a>
-  &nbsp;·&nbsp;
-  <a href="#-常见问题-faq">FAQ</a>
+  <a href="#从零编译">从零编译</a>
 </p>
 
 ---
