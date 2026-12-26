@@ -1,107 +1,165 @@
-# 白话翻译 (YueTranslate)
-
 <p align="center">
-  <strong>一款轻巧、纯净、全端侧 ARM64 推理的开源粤语 / 白话全能翻译 Android 应用</strong>
+  <img src="docs/banner.svg" alt="白话翻译 YueTranslate Banner" width="100%" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/luotianci4751/YueTranslate/releases/latest"><img alt="Version" src="https://img.shields.io/badge/version-v7.1.0-2563EB.svg" /></a>
+  <a href="https://github.com/luotianci4751/YueTranslate/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/luotianci4751/YueTranslate?color=2563EB&label=最新版本" /></a>
   <img alt="Android" src="https://img.shields.io/badge/Android-8.0%2B%20(arm64--v8a)-10B981.svg" />
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/code%20license-MIT-blue.svg" /></a>
-  <img alt="Size" src="https://img.shields.io/badge/APK-~15MB%20(含三大端侧推理引擎)-6366F1.svg" />
+  <img alt="APK Size" src="https://img.shields.io/badge/APK-~15%20MB%20(含三大端侧推理引擎)-6366F1.svg" />
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/Code%20License-MIT-0EA5E9.svg" /></a>
+  <a href="THIRD_PARTY_NOTICES.md"><img alt="Lexicon" src="https://img.shields.io/badge/粵典词库-NCODL%201.0-F59E0B.svg" /></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/luotianci4751/YueTranslate/releases/latest"><strong>立即下载最新 Android APK (arm64-v8a)</strong></a>
+  <a href="https://github.com/luotianci4751/YueTranslate/releases/latest"><strong>下载最新 APK</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#-为什么做白话翻译">项目初衷</a>
+  &nbsp;·&nbsp;
+  <a href="#-端侧-ai-架构">端侧架构</a>
+  &nbsp;·&nbsp;
+  <a href="#-快速上手指南">快速上手</a>
+  &nbsp;·&nbsp;
+  <a href="#-从零编译">从零编译</a>
+  &nbsp;·&nbsp;
+  <a href="#-常见问题-faq">FAQ</a>
 </p>
 
 ---
 
-## 核心特性
+## 界面与核心交互一览
 
-### 1. 六大粤语（白话）地域分支精准切换
-不同于只做「港式书面粤语」的普通工具，**白话翻译**内置 6 大白话片区特色词表，在纯离线引擎、联网融合引擎、拍照覆盖翻译与端侧大模型中均精准生效：
-
-| 白话片区 | 覆盖地区 | 典型口语特征词 |
-| :--- | :--- | :--- |
-| **香港白话** | 香港 / 港式日常 | `放工`、`巴士`、`冷氣`、`士多啤梨`、`好正` |
-| **广州白话** | 广州 / 广府核心 | `老友`、`依家`、`落班`、`公交`、`濕濕碎`、`猴賽雷` |
-| **广西白话** | 南宁 / 玉林 / 梧州 / 贵港 | `友仔`、`友女`、`唔知得`、`落班`、`嗦粉`、`醒水` |
-| **澳门白话** | 澳门 / 濠江日常 | `依家`、`唔識`、`邊處`、`鐵馬`、`發財巴`、`幾好喎` |
-| **台山·四邑** | 台山 / 开平 / 新会 / 恩平 | `𠊎`、`𠊎哋`、`今朝`、`落水`、`返歸`、`食晝` |
-| **粤西·珠三角** | 湛江 / 茂名 / 顺德 / 佛山 | `老友`、`落水`、`返歸`、`食夜`、`講古吹水`、`搞乜鬼` |
-
-### 2. 单架构 ARM64 三大端侧原生 AI 推理引擎（总 APK 仅 ~15 MB）
-所有 C++ 推理内核共享同一份 `arm64-v8a` `libonnxruntime.so`，应用本体极简，权重包可在 **设置 → 模型管理** 按需下载、随时取消或删除释放空间：
-
-| 内置原生引擎 | 对应可下载模型包 | 端侧离线能力 |
-| :--- | :--- | :--- |
-| **ONNX Runtime 1.20.0** | PP-OCRv4 中文检测 + 识别包（~14.9 MB） | 完全断网即可在手机端完成中文坐标框选识别 + 原图双层译文覆盖 |
-| **Sherpa-ONNX 1.10.35** | SenseVoice 中/粤/英语音包（~228 MB） | 完全断网自动识别**粤语（`yue`）与普通话（`zh`）**，支持静音自动停录 |
-| **ONNX Runtime GenAI 0.6.0** | Qwen2.5-0.5B INT4 ONNX（~314 MB） | **无需 Termux / Ollama**，在 App 进程内直接断网运行端侧大语言模型翻译 |
-| **Rime 扩展词库热合并** | Rime 粤语扩展词库（~2.3 MB） | 下载即热合并进本机 56,098+ 粵典离线词典与 27,007 字粤拼库 |
-
-### 3. 旗舰级交互体验与效率工具
-- **重构底栏大圆键手势**：短按一键拍照并自动覆盖译文到原图；长按弹出 4 项扇形拖拽菜单（拍照翻译 / 相册识图 / 实时语音 / 悬浮翻译），滑动松手即执行并附带原生线性马达震动反馈。
-- **双层原图覆盖拍照翻译**：底层 `<img>` 完整保留高清原图、顶层透明 `<canvas>` 采样背景色绘制译文贴片；自动扶正相机 EXIF 方向，轻点照片随时对比原图，一键保存覆盖译图到手机相册。
-- **实时语音同传 & 真声港式粤语朗读**：支持系统语音与端侧 SenseVoice 双引擎，内置真实 `tl=yue` 港式粤语音频缓存与语速调节（0.6x–1.3x）及系统 TTS 离线兜底。
-- **两款原生深浅色桌面小组件**：`4×1 白话快捷翻译条` 与 `4×2 每日白话金句卡片`（支持在桌面直接点「换一句」与朗读），以及系统全局可拖动悬浮翻译球。
-- **完善的工程运维能力**：
-  - 4 步交互动效新手引导；
-  - 4 项真实识别与翻译性能基准测试（离线吞吐 / OCR 识别率 / 语音链路 / 大模型延迟）；
-  - 独立文本 AI 与视觉大模型（Qwen-VL / GPT-4o / Gemini / Ollama）接口配置与连通性测试；
-  - 升级安装自动弹出更新日志 + 支持自托管 `update.json` 在线检查更新；
-  - 原生崩溃堆栈与全链路运行日志记录，一键导出至手机 `Download` 目录或系统分享。
+<p align="center">
+  <img src="docs/showcase.svg" alt="YueTranslate 界面与交互预览" width="100%" />
+</p>
 
 ---
 
-## 目录结构
+## 为什么做「白话翻译」？
 
-```text
-baihua-translator/
-├── android/
-│   ├── AndroidManifest.xml         # 应用清单、权限、悬浮服务与双桌面小组件注册
-│   ├── prepare_assets.mjs          # 资源打包与启动图标生成脚本
-│   ├── assets/                     # 离线词库 (dict.tsv / jp.tsv / s2t.txt / rules.tsv / ppocr_keys_v1.txt)
-│   ├── res/                        # 启动页、日夜主题、双桌面小组件布局与图标
-│   └── src/top/cantonese/helper/   # 全部 10 个原生 Java 模块
-│       ├── MainActivity.java
-│       ├── LocalOnnxOcrEngine.java       # 端侧 PP-OCRv4 Det+Rec 引擎
-│       ├── LocalSherpaAsrEngine.java     # 端侧 SenseVoice 粤/普语音引擎
-│       ├── LocalGenAiLlmEngine.java      # 端侧 Qwen2.5 ORT-GenAI 引擎
-│       ├── OfflineCantoneseEngine.java   # 本地离线词库与粤语语法引擎
-│       ├── CantoneseAudioPlayer.java     # 真声粤语缓存与离线 TTS 兜底
-│       ├── FloatingTranslateService.java # 系统悬浮球翻译服务
-│       ├── TranslateBarWidgetProvider.java
-│       ├── DailyPhraseWidgetProvider.java
-│       └── AppLogger.java                # 崩溃捕获与滚动运行日志器
-├── web/
-│   └── build_html.mjs              # 前端现代液态玻璃 UI 与翻译/手势逻辑生成器
-├── scripts/
-│   ├── fetch_deps.mjs              # 自动拉取 ORT / Sherpa-ONNX / ORT-GenAI / Kotlin 依赖
-│   └── build_apk.sh                # 命令行一键编译、dex、打包 arm64-v8a 并签名 APK
-├── .github/workflows/release.yml   # GitHub Actions 标签触发自动编译发布 APK
-├── update.json                     # 在线更新服务器清单模板（可直接用 GitHub Raw 托管）
-├── LICENSE                         # MIT 开源许可证（适用于本项目代码）
-└── THIRD_PARTY_NOTICES.md          # 第三方开源引擎与词库协议声明（含粵典非商业授权）
+市面上的通用翻译软件在做粤语（白话）翻译时，往往有四个痛点：
+1. **只会翻「书面港式粤语」**：遇到广州、广西、澳门、台山四邑或粤西白话的日常口语（`友仔`、`落班`、`唔知得`、`落水`、`返歸`、`𠊎`），几乎一概不认或翻译得生硬别扭；
+2. **高度依赖联网与付费订阅**：没网就不能查词、不能识图、不能语音识别；
+3. **臃肿、广告多、隐私不透明**：动辄一两百 MB，还伴随着开屏广告与云端日志收集；
+4. **拍照翻译流程繁琐**：拍完照要反复确认、无法直接把白话译文贴回原图位置，也没法保存译图。
+
+**YueTranslate（白话翻译）** 从零打磨，将 **56,098+ 《粵典》离线词条** 与 **三大 ARM64 原生端侧 AI 推理库（ONNX Runtime + Sherpa-ONNX + ORT-GenAI）** 塞进一个仅 **~15 MB** 的无广告开源包里，让手机真正拥有「**离线可用、按需扩展、手势一步直达**」的旗舰白话翻译体验。
+
+---
+
+## 与传统翻译工具对比
+
+| 维度 | 白话翻译 (YueTranslate) | 传统商业翻译 App |
+| :--- | :---: | :---: |
+| **安装包体积** | **~15 MB**（含三大端侧 C++ 引擎） | 120 ~ 300+ MB |
+| **粤语片区支持** | **6 大白话分支精准切换**（港/广/桂/澳/四邑/粤西） | 仅单一通用粤语 |
+| **离线核心词库** | 内置 **56,098 粵典词条 + 27,007 粤拼 + OpenCC** | 离线包简陋或收费 |
+| **断网拍照原图覆盖** | **支持**（内置 ONNX Runtime 端侧跑 PP-OCRv4） | 多数需联网 |
+| **断网粤/普语音识别** | **支持**（内置 Sherpa-ONNX 端侧跑 SenseVoice） | 多数需联网 |
+| **断网端侧大模型** | **支持**（内置 ORT-GenAI 直跑 Qwen2.5-0.5B INT4） | 不支持 |
+| **交互效率** | 底栏大圆键 **长按扇形拖拽** + 桌面双小组件 + 悬浮球 | 多级页面跳转 |
+| **开源与隐私** | **100% 开源 · 无广告 · 密钥与数据仅存本机** | 闭源黑盒 |
+
+---
+
+## 六大白话地域分支精准覆盖
+
+> 切换片区后，在 **离线词库引擎、联网融合引擎、拍照覆盖翻译、端侧大模型** 中均立即生效，不再出现「切了没变化」的情况。
+
+| 白话片区 | 覆盖地区 | 典型高频口语示例 |
+| :--- | :--- | :--- |
+| **香港白话** | 香港 / 港式日常 | `放工` · `而家` · `巴士` · `冷氣` · `士多啤梨` · `好正` |
+| **广州白话** | 广州 / 广府核心 | `老友` · `依家` · `落班` · `公交` · `濕濕碎` · `猴賽雷` |
+| **广西白话** | 南宁 / 玉林 / 梧州 / 贵港 | `友仔` · `友女` · `唔知得` · `落班` · `嗦粉` · `醒水` · `冇得頂` |
+| **澳门白话** | 澳门 / 濠江日常 | `依家` · `唔識` · `邊處` · `鐵馬` · `發財巴` · `幾好喎` |
+| **台山·四邑** | 台山 / 开平 / 新会 / 恩平 | `𠊎` · `𠊎哋` · `今朝` · `落水` · `返歸` · `食晝` · `冇相干` |
+| **粤西·珠三角** | 湛江 / 茂名 / 顺德 / 佛山 | `老友` · `落水` · `返歸` · `食夜` · `講古吹水` · `搞乜鬼` |
+
+---
+
+## 端侧 AI 架构
+
+所有原生 C++ 推理引擎均以单架构 `arm64-v8a` 编译集成并**共享同一份 `libonnxruntime.so`**，避免重复占包：
+
+```mermaid
+flowchart TB
+    UI["WebView 液态玻璃交互层\n(主页翻译 / 扇形拖拽大圆键 / 双层 Canvas 原图覆盖 / 模型与跑分)"]
+    BRIDGE["MainActivity AndroidBridge\n(异步线程池 / 触感反馈 / 日志捕获 / 多文件包下载器)"]
+
+    UI <--> BRIDGE
+
+    subgraph NATIVE["内置 ARM64 原生引擎 (lib/arm64-v8a/)"]
+        LEX["OfflineCantoneseEngine\n5.6万粵典 + 2.7万粤拼 + 6片区规则"]
+        OCR["LocalOnnxOcrEngine\nONNX Runtime 1.20.0 (PP-OCRv4 Det+Rec)"]
+        ASR["LocalSherpaAsrEngine\nSherpa-ONNX 1.10.35 (SenseVoice 粤/普)"]
+        LLM["LocalGenAiLlmEngine\nORT-GenAI 0.6.0 (Qwen2.5-0.5B INT4)"]
+        TTS["CantoneseAudioPlayer\n港式真声缓存 + 离线 TTS 兜底"]
+    end
+
+    BRIDGE --> LEX
+    BRIDGE --> OCR
+    BRIDGE --> ASR
+    BRIDGE --> LLM
+    BRIDGE --> TTS
+
+    SYS["系统能力扩展\n4×1 / 4×2 桌面小组件 · 全局悬浮球 · 崩溃日志导出"]
+    BRIDGE --> SYS
 ```
 
+### 按需下载的离线模型包（位于「设置 → 模型管理与识别性能测试」）
+
+应用本体仅 ~15 MB，所有大模型权重均**按需下载、可随时取消、可一键删除释放空间**：
+
+| 离线模型包 | 体积 | 驱动引擎 | 实际能力 |
+| :--- | :---: | :--- | :--- |
+| **Rime 粤语深度扩展词库** | `2.3 MB` | 离线词库引擎 | 下载完自动解析并热合并进本机词典与粤拼检索 |
+| **PP-OCRv4 中文识图包 (Det+Rec)** | `14.9 MB` | 内置 `ONNX Runtime` | 完全断网即可框选识别图片中文并原地覆盖白话译文 |
+| **SenseVoice 中/粤语音包** | `228.2 MB` | 内置 `Sherpa-ONNX` | 完全断网自动识别**粤语与普通话**人声并静音自动停录 |
+| **Qwen2.5-0.5B 端侧大模型 (INT4)** | `313.8 MB` | 内置 `ORT-GenAI` | **无需 Termux/Ollama**，App 进程内直接断网神经翻译 |
+
+> 同时支持**独立配置云端文本 AI（DeepSeek / OpenAI / 硅基流动）与视觉大模型（Qwen-VL / GPT-4o-mini / Gemini Flash / 本机 Ollama）**，支持多组模型档案一键切换与接口连通性测试。
+
 ---
 
-## 本地从零编译（Linux / macOS / CI）
+## 快速上手指南
 
-### 环境要求
-- JDK 17（用于 `javac` / `keytool`）
+- **一键拍照覆盖译文**：直接短按屏幕**底部正中央大圆键**（或输入框右上角相机图标）→ 拍完自动扶正方向、识别文字并直接覆盖白话译文到原图；**轻点图片**可瞬间对比原图，点 **「保存译图」** 存回手机相册。
+- **长按扇形拖拽切换**：长按**底部中央大圆键 0.2 秒不松手** → 弹出 4 项弧形菜单（`拍照翻译` / `相册识图` / `实时语音` / `悬浮翻译`）→ 手指滑到目标松手立即执行并记住常用模式。
+- **添加桌面小组件**：打开 **设置 → 桌面小组件与悬浮工具**，一键将 `4×1 快捷翻译条` 与 `4×2 每日白话金句` 固定到手机桌面（自动适配深浅色壁纸）。
+- **四项真实性能跑分**：打开 **设置 → 模型管理与识别性能测试 → 一键全测**，真机实测离线 6 片区吞吐（ms/句）、OCR 坐标识别率（%）、ASR/TTS 延迟与端侧/云端大模型响应速度。
+- **报错反馈与日志导出**：遇到任何异常，打开 **设置 → 存储与数据管理 → 运行日志与报错反馈**，一键保存完整诊断日志（含原生崩溃堆栈与引擎状态）至手机 `Download` 目录或直接系统分享提交 Issue。
+
+---
+
+## 在线更新服务器（零成本自托管）
+
+App 内置版本升级自动弹窗与标准 JSON 更新检查客户端。在 **设置 → 关于白话翻译 → 更新服务器与版本日志** 填入本仓库的更新源地址：
+
+```text
+https://raw.githubusercontent.com/luotianci4751/YueTranslate/main/update.json
+```
+
+即可自动检测新版并弹窗展示更新要点与下载直链。
+
+---
+
+## 从零编译
+
+无需重型 Gradle 缓存，一条脚本即可在 Linux / macOS / GitHub Actions 上 20 秒完成从源码到签名 APK 的完整构建：
+
+### 环境依赖
+- JDK 17（`javac` / `keytool`）
 - Node.js 18+ & Python 3
-- Android Build Tools（`aapt`, `zipalign`, `apksigner`, `dx` 及 `android.jar`）
-
-### 一键构建步骤
+- Android CLI 工具（`aapt`, `zipalign`, `apksigner`, `dalvik-exchange (dx)`, `android-sdk-platform-23`）
 
 ```bash
-# 1. 下载三大 ARM64 原生推理引擎依赖 (ONNX Runtime + Sherpa-ONNX + ORT-GenAI + Kotlin Stdlib)
+# 1. 克隆仓库
+git clone https://github.com/luotianci4751/YueTranslate.git
+cd YueTranslate
+
+# 2. 自动拉取三大 ARM64 原生引擎 (ONNX Runtime 1.20.0 + Sherpa-ONNX 1.10.35 + ORT-GenAI 0.6.0)
 node scripts/fetch_deps.mjs
 
-# 2. 编译打包签名 APK（可通过环境变量传入你自己的签名密钥；未提供时自动生成本地测试密钥）
+# 3. 编译、打包单架构 arm64-v8a 并 v2+v3 签名（未传密钥环境变量时自动生成本地测试密钥）
 export KEYSTORE_PATH="./release.jks"
 export KEYSTORE_PASS="your-keystore-password"
 export KEY_ALIAS="cantonese"
@@ -109,31 +167,60 @@ export KEY_PASS="your-key-password"
 bash scripts/build_apk.sh
 ```
 
-产物位于 `build/白话助手.apk`。
+构建产物输出至 `build/白话助手.apk`。
 
 ---
 
-## 自托管在线更新检查
+## 常见问题 (FAQ)
 
-App 内置了标准 JSON 更新检查客户端。将仓库根目录的 [`update.json`](update.json) 中的 `versionCode`、`highlights` 与 `downloadUrl` 更新后推送至主分支，然后在 App 中打开：
+<details>
+<summary><strong>1. 为什么只支持 Android 8.0+ 和 arm64-v8a？</strong></summary>
+<p>近 7 年的主流安卓手机均为 64 位 ARM64 架构。剥离 32 位和 x86 原生库可以将三大端侧 AI 引擎的压缩体积从 50+ MB 压缩到仅 9 MB 左右，让总安装包控制在 ~15 MB。</p>
+</details>
 
-> **设置 → 关于白话翻译 → 更新服务器与版本日志**
+<details>
+<summary><strong>2. 不下载那些离线模型包也能正常使用吗？</strong></summary>
+<p>完全可以！安装包自带 5.6 万+ 粵典离线词库、2.7 万粤拼、6 大片区语法引擎、免费云端 OCR 覆盖、系统自带语音识别以及港式粤语真声朗读。下载离线包是为了在<strong>完全断网 / 飞行模式</strong>下获得离线 OCR、离线粤语语音和端侧大模型能力。</p>
+</details>
 
-填入本仓库的 Raw 链接即可免费自动检查新版：
+<details>
+<summary><strong>3. 为什么开启端侧 Qwen2.5 首次翻译会慢一两秒？</strong></summary>
+<p>首次调用需要将 314 MB 模型权重从闪存加载到内存并初始化 KV Cache，加载完成后常驻进程内，后续翻译会明显提速。</p>
+</details>
 
-```text
-https://raw.githubusercontent.com/luotianci4751/YueTranslate/main/update.json
-```
+<details>
+<summary><strong>4. 遇到闪退或识别异常如何反馈？</strong></summary>
+<p>重新打开 App，进入 <strong>设置 → 存储与数据管理 → 运行日志与报错反馈</strong>，点击「保存到下载目录」或「复制全部诊断日志」，在 <a href="https://github.com/luotianci4751/YueTranslate/issues">Issues</a> 中附上日志即可快速定位。</p>
+</details>
+
+---
+
+## Roadmap 路线图
+
+- [x] 6 大白话地域分支精准切换 + 5.6 万《粵典》离线词库热更新
+- [x] 底栏大圆键长按扇形拖拽交互 + 原图双层 Canvas 覆盖翻译
+- [x] 原生 `arm64-v8a` 三大端侧 AI 引擎（ONNX Runtime + Sherpa-ONNX + ORT-GenAI）
+- [x] 4×1 / 4×2 深浅色桌面小组件 + 全局悬浮球 + 自动更新弹窗 + 日志导出
+- [ ] 支持端侧 Qwen2.5 **流式逐字吐字**输出显示
+- [ ] 支持端侧离线**粤语本地 TTS 合成模型**（VITS / Kokoro ONNX）完全断网发声
+- [ ] 支持自定义词条在线同步与用户词库导入导出文件选择器
+- [ ] 持续扩充台山·四邑、广西、粤西地道民间俗语与歇后语库
+
+欢迎提交 **Issue** 反馈各地白话地道词汇，或直接发起 **Pull Request** 一起完善粤语开源生态！
 
 ---
 
 ## 开源协议与致谢
 
 - 本项目全部原创代码采用 **[MIT License](LICENSE)** 开源。
-- 内置及可选下载的第三方词库与推理引擎分别遵循各自开源/开放协议，详见 **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**：
-  - **粵典 (words.hk)**：Non-Commercial Open Data License 1.0（**仅限非商业用途，请务必遵守**）
-  - **Rime Cantonese (`rime/rime-cantonese`)**：CC BY 4.0
-  - **OpenCC (`BYVoid/OpenCC`)**：Apache License 2.0
-  - **ONNX Runtime / ONNX Runtime GenAI**：MIT License
-  - **Sherpa-ONNX (`k2-fsa/sherpa-onnx`)**：Apache License 2.0
-  - **PaddleOCR (PP-OCRv4)**：Apache License 2.0
+- 第三方词库与端侧推理引擎均遵守各自开源 / 开放数据授权，详见 **[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**：
+  - **粵典 (words.hk)** — Non-Commercial Open Data License 1.0（**内置词库数据仅限非商业用途**）
+  - **Rime Cantonese (`rime/rime-cantonese`)** — CC BY 4.0
+  - **OpenCC (`BYVoid/OpenCC`)** — Apache License 2.0
+  - **Microsoft ONNX Runtime & ONNX Runtime GenAI** — MIT License
+  - **Sherpa-ONNX (`k2-fsa/sherpa-onnx`)** — Apache License 2.0
+  - **PaddleOCR (PP-OCRv4)** — Apache License 2.0
+
+<p align="center">
+  如果这个项目帮到了你，欢迎点一颗 <strong>Star</strong> 支持！
+</p>
