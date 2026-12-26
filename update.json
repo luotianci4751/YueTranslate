@@ -1,12 +1,12 @@
 {
-  "versionCode": 27,
-  "versionName": "7.1.1",
+  "versionCode": 28,
+  "versionName": "7.2.0",
   "releaseDate": "2026-12-26",
-  "title": "拍照原图覆盖排版重绘修复（防遮挡 + 高对比度）",
+  "title": "默认内置官方更新源 + 每次启动自动检查更新 & 官网直达",
   "highlights": [
-    "修复：密集多行海报/公告拍照覆盖时，下一行色块遮挡上一行文字导致发灰的问题（升级为两遍渲染 + 纵向重叠中线裁剪）",
-    "优化：改为四角+外缘中位数背景取色与高对比度自动提亮/压暗，译文清晰锐利不再发虚",
-    "优化：修正倾斜文字行框过高问题，纯数字/电话号码/单位代码保持原样不乱译"
+    "新增：默认内置官方 GitHub 更新源（YueTranslate），每次启动自动静默检查新版本并弹窗提醒（可在关于页随时开关）",
+    "新增：关于页面一键访问官方产品展示网站，报错日志面板新增「复制并去官网报 Bug」快捷入口",
+    "包含 v7.1.1 全部拍照原图覆盖防遮挡与高对比度重绘修复"
   ],
-  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.1.1/YueTranslate-v7.1.1-arm64.apk"
+  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.2.0/YueTranslate-v7.2.0-arm64.apk"
 }

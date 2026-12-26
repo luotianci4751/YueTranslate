@@ -2710,7 +2710,7 @@ const html = `<!DOCTYPE html>
           <div class="acc-ico" style="background:linear-gradient(145deg,#2563EB,#1D4ED8);color:#fff;font-weight:800;font-size:15px;">粵</div>
           <div>
             <div class="acc-title">关于白话翻译</div>
-            <div class="acc-sub">v7.1.1 · 更新日志、更新服务器与报错导出</div>
+            <div class="acc-sub">v7.2.0 · 启动自动查更新 · 官网与报错反馈</div>
           </div>
         </div>
         <svg class="ico ico-sm" style="color:var(--text-3);" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -2870,7 +2870,7 @@ const html = `<!DOCTYPE html>
       <div class="about-hero">
         <div class="about-emblem">粵</div>
         <div class="about-name">白话翻译</div>
-        <div class="about-ver">v7.1.1 · Build 27 · 全端侧 ARM64</div>
+        <div class="about-ver">v7.2.0 · Build 28 · 全端侧 ARM64</div>
         <div class="about-tagline">内置 ONNX Runtime + Sherpa-ONNX + ORT-GenAI 原生引擎<br/>覆盖港 · 广 · 桂 · 澳 · 四邑 · 粤西六大片区</div>
       </div>
 
@@ -2915,22 +2915,29 @@ const html = `<!DOCTYPE html>
 
       <div class="about-section">
         <div class="about-sec-title">更新服务器与版本日志</div>
-        <p class="hint" style="margin:0 0 8px;">每次安装新版本会自动弹窗告知新增功能；你也可配置自建更新 JSON 地址（<code>update.json</code>）自动检测服务器新版本。</p>
+        <div class="setting-row" style="padding:4px 0 10px;border-bottom:1px solid var(--divider);margin-bottom:10px;">
+          <div class="setting-info">
+            <div class="setting-name" style="font-size:13.5px;">每次启动自动检查更新</div>
+            <div class="setting-desc">开启后每次打开 App 自动静默检测新版本，有更新即弹窗提醒</div>
+          </div>
+          <label class="switch"><input id="optAutoUpdate" type="checkbox" checked onchange="onAutoUpdateToggle()" /><span class="slider"></span></label>
+        </div>
         <div class="field" style="margin-bottom:8px;">
-          <input id="cfgUpdateUrl" type="text" placeholder="https://你的域名或GitHub/update.json（可选）" />
+          <label>更新源地址（已默认内置官方 GitHub 更新源）</label>
+          <input id="cfgUpdateUrl" type="text" placeholder="https://raw.githubusercontent.com/luotianci4751/YueTranslate/main/update.json" />
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button id="btnCheckUpdate" class="pill-btn pill-primary pill-sm" style="justify-content:center;padding:10px;" onclick="saveAndCheckUpdate()">检查服务器更新</button>
+          <button id="btnCheckUpdate" class="pill-btn pill-primary pill-sm" style="justify-content:center;padding:10px;" onclick="saveAndCheckUpdate()">立即检查更新</button>
           <button class="pill-btn pill-soft pill-sm" style="justify-content:center;padding:10px;" onclick="openWhatsNewModal(null, true)">查看历代更新日志</button>
         </div>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
-        <button class="pill-btn pill-primary" style="justify-content:center;padding:12px;" onclick="openLogModal()">导出报错日志</button>
-        <button class="pill-btn pill-soft" style="justify-content:center;padding:12px;" onclick="openLexUpdateFromAbout()">检查词库更新</button>
+        <button class="pill-btn pill-primary" style="justify-content:center;padding:12px;" onclick="openOfficialSite('')">访问官方展示网站</button>
+        <button class="pill-btn pill-soft" style="justify-content:center;padding:12px;" onclick="openLogModal()">导出报错日志</button>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
-        <button class="pill-btn pill-soft" style="justify-content:center;padding:11px;" onclick="copyDiagnosticsInfo()">复制诊断信息</button>
+        <button class="pill-btn pill-soft" style="justify-content:center;padding:11px;" onclick="openLexUpdateFromAbout()">检查词库更新</button>
         <button class="pill-btn pill-soft" style="justify-content:center;padding:11px;" onclick="closeAboutModal(); openWelcomeModal(0);">重看动画引导</button>
       </div>
     </div>
@@ -2970,7 +2977,7 @@ const html = `<!DOCTYPE html>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
         <button class="pill-btn pill-soft" style="justify-content:center;padding:11px;" onclick="copyFullLogsBridge()">复制全部诊断日志</button>
-        <button class="pill-btn pill-soft" style="justify-content:center;padding:11px;" onclick="refreshLogViewer();toast('已刷新最新日志')">刷新日志</button>
+        <button class="pill-btn pill-soft" style="justify-content:center;padding:11px;" onclick="copyAndOpenFeedback()">复制并去官网报 Bug</button>
       </div>
     </div>
   </div>
@@ -5523,7 +5530,9 @@ const html = `<!DOCTYPE html>
       const autoCb = document.getElementById('optAutoPhotoOcr');
       if (autoCb) autoCb.checked = autoOcrOnPhoto;
       const uUrlEl = document.getElementById('cfgUpdateUrl');
-      if (uUrlEl) uUrlEl.value = loadPrefVal('yue_update_url', '');
+      if (uUrlEl) uUrlEl.value = loadPrefVal('yue_update_url', DEFAULT_UPDATE_URL) || DEFAULT_UPDATE_URL;
+      const auCb = document.getElementById('optAutoUpdate');
+      if (auCb) auCb.checked = loadPrefVal('yue_auto_update', '1') !== '0';
       setPhotoEngine(loadPrefVal('yue_photo_engine', 'ocr'), true);
       setAsrEngine(loadPrefVal('yue_asr_engine', 'system'), true);
       setEngine(loadPrefVal('yue_engine', 'hybrid'));
@@ -6647,7 +6656,7 @@ const html = `<!DOCTYPE html>
       const dictN = (document.getElementById('statDict') || {}).textContent || '-';
       const jpN = (document.getElementById('statJp') || {}).textContent || '-';
       const info = [
-        '应用：白话翻译 v7.1.1 (Build 27 · 全端侧 ARM64)',
+        '应用：白话翻译 v7.2.0 (Build 28 · 全端侧 ARM64)',
         '包名：top.cantonese.helper',
         '当前白话片区：' + ((DIALECTS[currentDialect] && DIALECTS[currentDialect].name) || currentDialect),
         '翻译引擎：' + engine + ' | 底栏：' + navStyle + ' | 主题：' + themeMode,
@@ -6698,9 +6707,21 @@ const html = `<!DOCTYPE html>
     loadEmbeddedLexicon();
     setTimeout(() => mergeExtraRimeWords(true), 900);
     // ===== Changelog, Auto What's New Popup, Remote Update Server & Error Log Exporter =====
-    const APP_VERSION_NAME = '7.1.1';
-    const APP_VERSION_CODE = 27;
+    const DEFAULT_UPDATE_URL = 'https://raw.githubusercontent.com/luotianci4751/YueTranslate/main/update.json';
+    const OFFICIAL_SITE_URL = 'https://luotianci4751.github.io/YueTranslate/';
+    const APP_VERSION_NAME = '7.2.0';
+    const APP_VERSION_CODE = 28;
     const APP_CHANGELOG = [
+      {
+        ver: 'v7.2.0',
+        code: 28,
+        date: '2026-12-26',
+        title: '内置官方更新源 + 每次启动自动检查更新 & 官网直达',
+        items: [
+          '新增：默认内置官方 GitHub 更新源（YueTranslate），每次打开 App 自动静默检测新版本并弹窗提醒（可在「关于」里随时开关）',
+          '新增：关于页面一键直达官方产品展示网站，报错日志面板新增「复制并去官网报 Bug」快捷按钮'
+        ]
+      },
       {
         ver: 'v7.1.1',
         code: 27,
@@ -6850,15 +6871,32 @@ const html = `<!DOCTYPE html>
       unlockBodyScroll();
     }
 
+    function onAutoUpdateToggle() {
+      const cb = document.getElementById('optAutoUpdate');
+      const on = cb ? cb.checked : true;
+      savePrefVal('yue_auto_update', on ? '1' : '0');
+      toast(on ? '已开启：每次启动自动检查更新' : '已关闭启动自动检查更新');
+    }
+
+    function openOfficialSite(hash) {
+      const target = OFFICIAL_SITE_URL + (hash || '');
+      if (window.AndroidBridge && window.AndroidBridge.openExternalUrl) {
+        window.AndroidBridge.openExternalUrl(target);
+      } else {
+        window.open(target, '_blank');
+      }
+    }
+
+    function copyAndOpenFeedback() {
+      copyFullLogsBridge();
+      setTimeout(() => openOfficialSite('#feedback'), 260);
+    }
+
     function saveAndCheckUpdate() {
       const inp = document.getElementById('cfgUpdateUrl');
-      const url = (inp ? inp.value : loadPrefVal('yue_update_url', '')).trim();
+      const url = ((inp ? inp.value : loadPrefVal('yue_update_url', DEFAULT_UPDATE_URL)) || DEFAULT_UPDATE_URL).trim();
       savePrefVal('yue_update_url', url);
-      if (!url) {
-        toast('未填写更新服务器地址，为你打开本机更新日志');
-        openWhatsNewModal(null, true);
-        return;
-      }
+      if (inp && !inp.value.trim()) inp.value = url;
       if (!window.AndroidBridge || !window.AndroidBridge.checkRemoteUpdateAsync) {
         toast('在线更新检查需在 Android App 内运行');
         return;
@@ -6946,8 +6984,9 @@ const html = `<!DOCTYPE html>
       if (!welcomeShowing && lastSeen !== APP_VERSION_NAME) {
         openWhatsNewModal(null, false);
       }
-      const uUrl = (loadPrefVal('yue_update_url', '') || '').trim();
-      if (uUrl && window.AndroidBridge && window.AndroidBridge.checkRemoteUpdateAsync) {
+      const autoCheck = loadPrefVal('yue_auto_update', '1') !== '0';
+      const uUrl = (loadPrefVal('yue_update_url', DEFAULT_UPDATE_URL) || DEFAULT_UPDATE_URL).trim();
+      if (autoCheck && uUrl && window.AndroidBridge && window.AndroidBridge.checkRemoteUpdateAsync) {
         window.AndroidBridge.checkRemoteUpdateAsync(uUrl, true);
       }
     }
