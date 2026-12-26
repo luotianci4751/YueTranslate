@@ -1,12 +1,12 @@
 {
-  "versionCode": 35,
-  "versionName": "7.4.0",
+  "versionCode": 36,
+  "versionName": "7.5.0",
   "releaseDate": "2026-12-26",
-  "title": "独立训练多任务神经情绪模型上线：情绪值驱动翻译 & 开源 PyTorch→ONNX 套件",
+  "title": "情绪模型 1,141 语料重训（Val 96.5%）+ 粤语核心语法与千条地道词组大升级",
   "notes": [
-    "内置自研 INT8 量化多任务神经情绪模型（36 KB，<1ms）：支持否定感知，实时预测 8 维情绪概率 + 效价/唤醒/强度连续情绪值",
-    "情绪值驱动翻译：离线词库按 0~100% 情绪强度动态选词与配粤语语气词；AI 与端侧 Qwen2.5 自动注入结构化情绪约束",
-    "新增交互式「情绪值仪表盘 + 情绪强度滑块」，拖动滑块实时看到译文浓淡变化；同步开源完整 PyTorch→INT8 ONNX 情绪训练套件与 Android LocalOnnxEmotionEngine 接口"
+    "情绪模型大升级：中/粤情绪语料扩容至 1,141 条，INT8 神经 MLP 验证集准确率跃升至 96.5%（强度 MAE 仅 0.028），否定感知更精准",
+    "粤语核心语法突破：新增命令「给我+动词 → 同我」、惊讶质问「怎么 → 点解会」、将来/条件句尾「了 → 㗎啦/啦」时态消歧，彻底消除「畀我躝出去 / 要唔然 / 报警咗」等机翻腔",
+    "词汇大扩容：新增 220+ 港剧/生活/科技/出行地道白话词组，双向内置规则突破 1,000+ 条（悬浮窗同步生效）"
   ],
-  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.4.0/YueTranslate-v7.4.0-arm64.apk"
+  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.5.0/YueTranslate-v7.5.0-arm64.apk"
 }
