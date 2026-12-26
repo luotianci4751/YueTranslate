@@ -1,0 +1,13 @@
+{
+  "versionCode": 26,
+  "versionName": "7.1.0",
+  "releaseDate": "2026-12-26",
+  "title": "更新日志弹窗、在线更新检查 & 一键导出报错日志",
+  "highlights": [
+    "新增：升级安装后自动弹出新版本更新说明，支持查看完整历史更新记录",
+    "新增：支持配置在线更新检查服务器（JSON 协议），自动检测新版本并提示更新内容",
+    "新增：全链路报错与崩溃日志记录（原生崩溃堆栈 + ONNX/Sherpa/GenAI 引擎 + 前端 JS 异常）",
+    "新增：一键导出诊断日志到手机「下载」目录、复制或系统分享反馈"
+  ],
+  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.1.0/YueTranslate-v7.1.0-arm64.apk"
+}

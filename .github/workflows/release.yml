@@ -1,0 +1,62 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Android CLI tools (aapt, dx, zipalign, apksigner)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y aapt zipalign apksigner dalvik-exchange android-sdk-platform-23
+
+      - name: Fetch ARM64 native inference libraries
+        run: node scripts/fetch_deps.mjs
+
+      - name: Restore signing keystore (optional secret)
+        if: ${{ secrets.KEYSTORE_B64 != '' }}
+        run: |
+          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > release.jks
+
+      - name: Build & sign APK
+        env:
+          KEYSTORE_PATH: ${{ secrets.KEYSTORE_B64 != '' && 'release.jks' || 'build/debug-release.jks' }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS || 'android123' }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'cantonese' }}
+          KEY_PASS: ${{ secrets.KEY_PASS || 'android123' }}
+        run: bash scripts/build_apk.sh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: baihua-translator-apk
+          path: build/白话助手.apk
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/白话助手.apk
+          generate_release_notes: true

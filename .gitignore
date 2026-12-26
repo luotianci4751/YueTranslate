@@ -1,0 +1,25 @@
+# Signing keys & secrets (NEVER commit!)
+*.jks
+*.keystore
+*.p12
+.env
+.env.*
+
+# Build outputs & APKs
+build/
+*.apk
+*.aab
+*.dex
+*.class
+
+# Downloaded native runtime binaries & caches (re-fetched via scripts/fetch_deps.mjs)
+native_libs/
+tools/
+.gradle/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
