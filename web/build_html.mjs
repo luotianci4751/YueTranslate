@@ -2710,7 +2710,7 @@ const html = `<!DOCTYPE html>
           <div class="acc-ico" style="background:linear-gradient(145deg,#2563EB,#1D4ED8);color:#fff;font-weight:800;font-size:15px;">粵</div>
           <div>
             <div class="acc-title">关于白话翻译</div>
-            <div class="acc-sub">v7.1.0 · 更新日志、更新服务器与报错导出</div>
+            <div class="acc-sub">v7.1.1 · 更新日志、更新服务器与报错导出</div>
           </div>
         </div>
         <svg class="ico ico-sm" style="color:var(--text-3);" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -2870,7 +2870,7 @@ const html = `<!DOCTYPE html>
       <div class="about-hero">
         <div class="about-emblem">粵</div>
         <div class="about-name">白话翻译</div>
-        <div class="about-ver">v7.1.0 · Build 26 · 全端侧 ARM64</div>
+        <div class="about-ver">v7.1.1 · Build 27 · 全端侧 ARM64</div>
         <div class="about-tagline">内置 ONNX Runtime + Sherpa-ONNX + ORT-GenAI 原生引擎<br/>覆盖港 · 广 · 桂 · 澳 · 四邑 · 粤西六大片区</div>
       </div>
 
@@ -4291,6 +4291,44 @@ const html = `<!DOCTYPE html>
     }
 
     let photoSampleCtx = null;
+    function samplePatchColor(sctx, W, H, rx, ry, rw, rh) {
+      let r = 248, g = 249, b = 251;
+      if (!sctx) return { r, g, b };
+      try {
+        const rs = [], gs = [], bs = [];
+        // Sample 4 outer corners + left/right outer margins (avoids hitting text ink strokes)
+        const pts = [
+          [rx - 3, ry - 2], [rx + rw + 2, ry - 2],
+          [rx - 3, ry + rh + 1], [rx + rw + 2, ry + rh + 1],
+          [rx - 3, ry + rh * 0.5], [rx + rw + 2, ry + rh * 0.5],
+          [rx + rw * 0.25, ry - 2], [rx + rw * 0.75, ry - 2],
+          [rx + rw * 0.25, ry + rh + 1], [rx + rw * 0.75, ry + rh + 1]
+        ];
+        for (const [px0, py0] of pts) {
+          const sx = Math.max(0, Math.min(W - 2, Math.round(px0)));
+          const sy = Math.max(0, Math.min(H - 2, Math.round(py0)));
+          const d = sctx.getImageData(sx, sy, 2, 2).data;
+          rs.push(d[0]); gs.push(d[1]); bs.push(d[2]);
+        }
+        if (rs.length) {
+          rs.sort((a, b) => a - b);
+          gs.sort((a, b) => a - b);
+          bs.sort((a, b) => a - b);
+          const mid = Math.floor(rs.length / 2);
+          r = rs[mid]; g = gs[mid]; b = bs[mid];
+        }
+      } catch {}
+      // Nudge muddy mid-grey backgrounds away from 128 so dark/light text always has crisp contrast
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (luma >= 105 && luma <= 155) {
+        const delta = luma >= 128 ? 34 : -34;
+        r = Math.max(0, Math.min(255, r + delta));
+        g = Math.max(0, Math.min(255, g + delta));
+        b = Math.max(0, Math.min(255, b + delta));
+      }
+      return { r, g, b };
+    }
+
     function renderPhotoCanvas() {
       if (!pickedPhotoImg) return;
       const canvas = document.getElementById('photoCanvas');
@@ -4315,64 +4353,94 @@ const html = `<!DOCTYPE html>
       const scaleX = maxRight > W * 1.12 ? (W / maxRight) : 1;
       const scaleY = maxBottom > H * 1.12 ? (H / maxBottom) : 1;
 
-      for (const blk of photoOverlayBlocks) {
-        const bx = blk.x * scaleX, by = blk.y * scaleY, bw = blk.w * scaleX, bh = blk.h * scaleY;
-        const padX = Math.max(4, Math.round(bh * 0.16));
-        const padY = Math.max(3, Math.round(bh * 0.12));
+      // Step 1: Normalize boxes & clamp abnormally inflated vertical boxes
+      const rects = photoOverlayBlocks.map(blk => {
+        const label = (blk.trans || blk.ocr || '').trim();
+        let bx = blk.x * scaleX, by = blk.y * scaleY, bw = blk.w * scaleX, bh = blk.h * scaleY;
+        const charCnt = Math.max(1, label.length);
+        // For multi-char horizontal lines, prevent bloated square boxes from covering neighbor lines
+        if (charCnt >= 3 && bw > bh * 0.8) {
+          const maxSensibleH = Math.max(22, (bw / charCnt) * 1.85);
+          if (bh > maxSensibleH) {
+            const cy = by + bh / 2;
+            bh = maxSensibleH;
+            by = Math.max(0, cy - bh / 2);
+          }
+        }
+        const padX = Math.max(3, Math.round(bh * 0.10));
+        const padY = Math.max(1, Math.round(bh * 0.05));
         const rx = Math.max(0, Math.round(bx - padX));
         const ry = Math.max(0, Math.round(by - padY));
         const rw = Math.min(W - rx, Math.round(bw + padX * 2));
         const rh = Math.min(H - ry, Math.round(bh + padY * 2));
+        return { x1: rx, y1: ry, x2: rx + rw, y2: ry + rh, label };
+      }).filter(r => r.label && (r.x2 - r.x1) >= 12 && (r.y2 - r.y1) >= 10);
 
-        // Sample border background color around the text box from offscreen copy for natural AR inpainting!
-        let r = 245, g = 246, b = 248;
-        try {
-          if (photoSampleCtx) {
-            const sx = Math.max(0, rx - 2), sy = Math.max(0, ry - 2);
-            const sw = Math.min(W - sx, Math.max(4, rw + 4));
-            const sh = Math.min(H - sy, 4);
-            const px = photoSampleCtx.getImageData(sx, sy, sw, sh).data;
-            let sr = 0, sg = 0, sb = 0, cnt = 0;
-            for (let i = 0; i < px.length; i += 16) {
-              sr += px[i]; sg += px[i+1]; sb += px[i+2]; cnt++;
+      // Step 2: Sort top-to-bottom and resolve vertical overlaps so lower boxes NEVER cover upper text!
+      rects.sort((a, b) => a.y1 - b.y1);
+      for (let i = 0; i < rects.length; i++) {
+        for (let j = i + 1; j < rects.length; j++) {
+          const a = rects[i], b = rects[j];
+          const overlapX = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1);
+          const minW = Math.min(a.x2 - a.x1, b.x2 - b.x1);
+          if (overlapX > minW * 0.18 && a.y2 > b.y1) {
+            const mid = Math.round((a.y2 + b.y1) / 2);
+            const minH = 12;
+            if (mid - a.y1 >= minH && b.y2 - mid >= minH) {
+              a.y2 = mid - 1;
+              b.y1 = mid + 1;
+            } else if (b.y2 - a.y2 >= minH) {
+              b.y1 = a.y2 + 1;
             }
-            if (cnt > 0) { r = Math.round(sr/cnt); g = Math.round(sg/cnt); b = Math.round(sb/cnt); }
           }
-        } catch {}
+        }
+      }
 
-        const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-        const fgColor = luma > 138 ? '#111827' : '#FFFFFF';
-        const rad = Math.min(10, Math.round(rh * 0.28));
+      // Compute background colors once for every non-overlapping rect
+      const items = rects.map(rc => {
+        const rw = Math.max(12, rc.x2 - rc.x1);
+        const rh = Math.max(10, rc.y2 - rc.y1);
+        const bg = samplePatchColor(photoSampleCtx, W, H, rc.x1, rc.y1, rw, rh);
+        const luma = 0.299 * bg.r + 0.587 * bg.g + 0.114 * bg.b;
+        const fgColor = luma >= 128 ? '#0F172A' : '#FFFFFF';
+        return { rx: rc.x1, ry: rc.y1, rw, rh, label: rc.label, bg, fgColor };
+      });
 
-        // Draw clean rounded background patch covering ONLY the original text box
+      // PASS 1: Paint ALL opaque rounded background patches first
+      for (const it of items) {
+        const rad = Math.min(8, Math.round(it.rh * 0.24));
         ctx.save();
-        ctx.fillStyle = \`rgba(\${r},\${g},\${b},0.94)\`;
+        ctx.fillStyle = \`rgba(\${it.bg.r},\${it.bg.g},\${it.bg.b},0.98)\`;
         ctx.beginPath();
-        ctx.moveTo(rx + rad, ry);
-        ctx.lineTo(rx + rw - rad, ry);
-        ctx.quadraticCurveTo(rx + rw, ry, rx + rw, ry + rad);
-        ctx.lineTo(rx + rw, ry + rh - rad);
-        ctx.quadraticCurveTo(rx + rw, ry + rh, rx + rw - rad, ry + rh);
-        ctx.lineTo(rx + rad, ry + rh);
-        ctx.quadraticCurveTo(rx, ry + rh, rx, ry + rh - rad);
-        ctx.lineTo(rx, ry + rad);
-        ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
+        ctx.moveTo(it.rx + rad, it.ry);
+        ctx.lineTo(it.rx + it.rw - rad, it.ry);
+        ctx.quadraticCurveTo(it.rx + it.rw, it.ry, it.rx + it.rw, it.ry + rad);
+        ctx.lineTo(it.rx + it.rw, it.ry + it.rh - rad);
+        ctx.quadraticCurveTo(it.rx + it.rw, it.ry + it.rh, it.rx + it.rw - rad, it.ry + it.rh);
+        ctx.lineTo(it.rx + rad, it.ry + it.rh);
+        ctx.quadraticCurveTo(it.rx, it.ry + it.rh, it.rx, it.ry + it.rh - rad);
+        ctx.lineTo(it.rx, it.ry + rad);
+        ctx.quadraticCurveTo(it.rx, it.ry, it.rx + rad, it.ry);
         ctx.closePath();
         ctx.fill();
+        ctx.restore();
+      }
 
-        // Auto-fit font size so translated text sits crisply inside the original bounding box
-        const label = blk.trans || blk.ocr;
-        let fontSize = Math.max(12, Math.round(bh * 0.82));
-        ctx.font = \`600 \${fontSize}px -apple-system, "PingFang HK", "Noto Sans CJK SC", sans-serif\`;
-        const measured = ctx.measureText(label).width;
-        const availW = Math.max(24, rw - padX);
+      // PASS 2: Paint ALL crisp high-contrast translated texts on top (zero occlusion!)
+      for (const it of items) {
+        ctx.save();
+        const availW = Math.max(18, it.rw - 8);
+        let fontSize = Math.max(11, Math.min(Math.round(it.rh * 0.72), 64));
+        ctx.font = \`700 \${fontSize}px -apple-system, "PingFang HK", "Noto Sans CJK SC", sans-serif\`;
+        const measured = ctx.measureText(it.label).width;
         if (measured > availW) {
-          fontSize = Math.max(11, Math.floor(fontSize * (availW / measured)));
-          ctx.font = \`600 \${fontSize}px -apple-system, "PingFang HK", "Noto Sans CJK SC", sans-serif\`;
+          fontSize = Math.max(10, Math.floor(fontSize * (availW / measured)));
+          ctx.font = \`700 \${fontSize}px -apple-system, "PingFang HK", "Noto Sans CJK SC", sans-serif\`;
         }
-        ctx.fillStyle = fgColor;
+        ctx.fillStyle = it.fgColor;
+        ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(label, rx + padX * 0.6, ry + rh / 2 + 1, rw - padX);
+        ctx.fillText(it.label, it.rx + it.rw / 2, it.ry + it.rh / 2 + 0.5, availW);
         ctx.restore();
       }
     }
@@ -4510,8 +4578,10 @@ const html = `<!DOCTYPE html>
       }
       const ocrLines = [], transLines = [];
       photoOverlayBlocks = blocks.map(b => {
-        const res = translateOffline(b.text, direction, manualTone).text;
-        const shown = direction === 'zh2yue' ? applyScript(res) : toSimp(res);
+        const hasZh = /[\\u4e00-\\u9fff]/.test(b.text || '');
+        const shown = hasZh
+          ? (direction === 'zh2yue' ? applyScript(translateOffline(b.text, direction, manualTone).text) : toSimp(translateOffline(b.text, direction, manualTone).text))
+          : (b.text || '');
         ocrLines.push(b.text);
         transLines.push(shown);
         return { x: b.x, y: b.y, w: b.w, h: b.h, ocr: b.text, trans: shown };
@@ -6577,7 +6647,7 @@ const html = `<!DOCTYPE html>
       const dictN = (document.getElementById('statDict') || {}).textContent || '-';
       const jpN = (document.getElementById('statJp') || {}).textContent || '-';
       const info = [
-        '应用：白话翻译 v7.1.0 (Build 26 · 全端侧 ARM64)',
+        '应用：白话翻译 v7.1.1 (Build 27 · 全端侧 ARM64)',
         '包名：top.cantonese.helper',
         '当前白话片区：' + ((DIALECTS[currentDialect] && DIALECTS[currentDialect].name) || currentDialect),
         '翻译引擎：' + engine + ' | 底栏：' + navStyle + ' | 主题：' + themeMode,
@@ -6628,9 +6698,20 @@ const html = `<!DOCTYPE html>
     loadEmbeddedLexicon();
     setTimeout(() => mergeExtraRimeWords(true), 900);
     // ===== Changelog, Auto What's New Popup, Remote Update Server & Error Log Exporter =====
-    const APP_VERSION_NAME = '7.1.0';
-    const APP_VERSION_CODE = 26;
+    const APP_VERSION_NAME = '7.1.1';
+    const APP_VERSION_CODE = 27;
     const APP_CHANGELOG = [
+      {
+        ver: 'v7.1.1',
+        code: 27,
+        date: '2026-12-26',
+        title: '拍照原图覆盖排版重绘修复（防遮挡 + 高对比度）',
+        items: [
+          '修复：密集多行海报/公告拍照覆盖时，下一行色块遮挡上一行文字导致发灰的问题（升级为两遍渲染 + 纵向重叠中线裁剪）',
+          '优化：改为四角+外缘中位数背景取色与高对比度自动提亮/压暗，译文清晰锐利不再发虚',
+          '优化：修正倾斜文字行框过高问题，纯数字/电话号码/单位代码保持原样不乱译'
+        ]
+      },
       {
         ver: 'v7.1.0',
         code: 26,

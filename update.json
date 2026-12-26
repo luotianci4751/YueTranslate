@@ -1,13 +1,12 @@
 {
-  "versionCode": 26,
-  "versionName": "7.1.0",
+  "versionCode": 27,
+  "versionName": "7.1.1",
   "releaseDate": "2026-12-26",
-  "title": "更新日志弹窗、在线更新检查 & 一键导出报错日志",
+  "title": "拍照原图覆盖排版重绘修复（防遮挡 + 高对比度）",
   "highlights": [
-    "新增：升级安装后自动弹出新版本更新说明，支持查看完整历史更新记录",
-    "新增：支持配置在线更新检查服务器（JSON 协议），自动检测新版本并提示更新内容",
-    "新增：全链路报错与崩溃日志记录（原生崩溃堆栈 + ONNX/Sherpa/GenAI 引擎 + 前端 JS 异常）",
-    "新增：一键导出诊断日志到手机「下载」目录、复制或系统分享反馈"
+    "修复：密集多行海报/公告拍照覆盖时，下一行色块遮挡上一行文字导致发灰的问题（升级为两遍渲染 + 纵向重叠中线裁剪）",
+    "优化：改为四角+外缘中位数背景取色与高对比度自动提亮/压暗，译文清晰锐利不再发虚",
+    "优化：修正倾斜文字行框过高问题，纯数字/电话号码/单位代码保持原样不乱译"
   ],
-  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.1.0/YueTranslate-v7.1.0-arm64.apk"
+  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.1.1/YueTranslate-v7.1.1-arm64.apk"
 }

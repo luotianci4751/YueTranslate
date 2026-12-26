@@ -1800,22 +1800,45 @@ public class MainActivity extends Activity {
                                     String txt = ln.optString("LineText", "").trim();
                                     if (txt.isEmpty()) continue;
                                     JSONArray words = ln.optJSONArray("Words");
-                                    double minX = 1e9, maxX = 0, minY = ln.optDouble("MinTop", 0), maxH = ln.optDouble("MaxHeight", 24);
+                                    double minX = 1e9, maxX = 0, minY = 1e9, maxY = 0;
+                                    List<Double> wordHs = new ArrayList<Double>();
                                     if (words != null && words.length() > 0) {
                                         for (int j = 0; j < words.length(); j++) {
                                             JSONObject w = words.getJSONObject(j);
                                             double l = w.optDouble("Left", 0);
-                                            double r = l + w.optDouble("Width", 0);
+                                            double t = w.optDouble("Top", 0);
+                                            double wd = w.optDouble("Width", 0);
+                                            double ht = w.optDouble("Height", 0);
+                                            if (wd <= 0 || ht <= 0) continue;
                                             if (l < minX) minX = l;
-                                            if (r > maxX) maxX = r;
+                                            if (l + wd > maxX) maxX = l + wd;
+                                            if (t < minY) minY = t;
+                                            if (t + ht > maxY) maxY = t + ht;
+                                            wordHs.add(ht);
                                         }
                                     }
-                                    if (minX >= 1e8) { minX = 0; maxX = 200; }
+                                    if (minX >= 1e8) {
+                                        minX = 0; maxX = 200;
+                                        minY = ln.optDouble("MinTop", 0);
+                                        maxY = minY + ln.optDouble("MaxHeight", 24);
+                                    }
+                                    double boxW = Math.max(20, maxX - minX);
+                                    double boxH = Math.max(16, maxY - minY);
+                                    // Prevent a single outlier tall word from bloating the entire line box
+                                    if (!wordHs.isEmpty()) {
+                                        java.util.Collections.sort(wordHs);
+                                        double medH = wordHs.get(wordHs.size() / 2);
+                                        if (boxH > medH * 1.65 && medH >= 12) {
+                                            double cy = (minY + maxY) / 2.0;
+                                            boxH = medH * 1.25;
+                                            minY = Math.max(0, cy - boxH / 2.0);
+                                        }
+                                    }
                                     JSONObject blk = new JSONObject();
                                     blk.put("x", minX);
                                     blk.put("y", minY);
-                                    blk.put("w", Math.max(20, maxX - minX));
-                                    blk.put("h", Math.max(18, maxH));
+                                    blk.put("w", boxW);
+                                    blk.put("h", boxH);
                                     blk.put("text", txt);
                                     outBlocks.put(blk);
                                 }
