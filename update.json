@@ -1,11 +1,11 @@
 {
-  "versionCode": 30,
-  "versionName": "7.2.2",
+  "versionCode": 31,
+  "versionName": "7.2.3",
   "releaseDate": "2026-12-26",
-  "title": "热修复：解决启动期右上角卡在「加载中」问题",
-  "highlights": [
-    "紧急修复：修正 v7.2.0~v7.2.1 启动期常量初始化顺序问题，彻底解决右上角词库状态一直显示「加载中」及手势未初始化的 Bug",
-    "包含 v7.2.1 实时网络状态监测、断网智能离线 OCR 降级与默认官方更新源检查"
+  "title": "重写底栏中央长按手势 & 全局防误选复制粘贴",
+  "notes": [
+    "彻底修复：底栏中央按钮改用非被动 Touch 事件 + 全局 window 拖拽追踪，移除触发 Android WebView 自取消的指针捕获与 body 重排，长按呼出扇形菜单稳定顺滑",
+    "体验优化：除输入框/文本框外，全局界面禁止长按选字、弹出复制粘贴菜单（功能自带的「复制」按钮不受影响）"
   ],
-  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.2.2/YueTranslate-v7.2.2-arm64.apk"
+  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.2.3/YueTranslate-v7.2.3-arm64.apk"
 }

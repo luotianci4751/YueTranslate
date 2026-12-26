@@ -220,7 +220,18 @@
     .history-src { font-size: 13px; color: var(--text-2); }
     .history-dst { font-size: 15px; font-weight: 600; color: var(--text); margin-top: 2px; }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    input, textarea, [contenteditable="true"] {
+      user-select: text;
+      -webkit-user-select: text;
+      -webkit-touch-callout: default;
+    }
 
     body {
       margin: 0;
@@ -1142,6 +1153,7 @@
       -webkit-touch-callout: none;
       transition: transform .18s cubic-bezier(0.34, 1.56, 0.64, 1), background .18s, box-shadow .18s;
     }
+    .center-orb > *, .center-orb svg { pointer-events: none; }
     .center-orb svg { width: 25px; height: 25px; stroke-width: 2.1; }
     .center-orb.pressing { transform: translateY(-13px) scale(0.90); }
     .center-orb.recording {
@@ -1881,8 +1893,6 @@
       max-height: 58vh;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      user-select: text;
-      -webkit-user-select: text;
     }
     .acc-head {
       width: 100%;
@@ -2715,7 +2725,7 @@
           <div class="acc-ico" style="background:linear-gradient(145deg,#2563EB,#1D4ED8);color:#fff;font-weight:800;font-size:15px;">粵</div>
           <div>
             <div class="acc-title">关于白话翻译</div>
-            <div class="acc-sub">v7.2.2 · 实时断网监测 · 启动热修复</div>
+            <div class="acc-sub">v7.2.3 · 中央长按手势重写 · 全局防误选复制</div>
           </div>
         </div>
         <svg class="ico ico-sm" style="color:var(--text-3);" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -2876,7 +2886,7 @@
       <div class="about-hero">
         <div class="about-emblem">粵</div>
         <div class="about-name">白话翻译</div>
-        <div class="about-ver">v7.2.2 · Build 30 · 全端侧 ARM64</div>
+        <div class="about-ver">v7.2.3 · Build 31 · 全端侧 ARM64</div>
         <div class="about-tagline">内置 ONNX Runtime + Sherpa-ONNX + ORT-GenAI 原生引擎<br/>覆盖港 · 广 · 桂 · 澳 · 四邑 · 粤西六大片区</div>
       </div>
 
@@ -5887,7 +5897,6 @@
       updateRadialHover(null);
       radialOpen = true;
       ov.classList.add('open');
-      lockBodyScroll();
     }
 
     function closeRadialMenu() {
@@ -5897,7 +5906,6 @@
       orbHoveredAction = null;
       updateRadialHover(null);
       if (ov) ov.classList.remove('open');
-      unlockBodyScroll();
     }
 
     function updateRadialHover(action) {
@@ -5916,7 +5924,7 @@
     }
 
     function hitTestRadial(clientX, clientY) {
-      let best = null, bestDist = 58;
+      let best = null, bestDist = 66;
       document.querySelectorAll('#radialAnchor .radial-item').forEach(it => {
         const r = it.getBoundingClientRect();
         const cx = r.left + r.width / 2;
@@ -5950,34 +5958,49 @@
       executeOrbAction(action, true);
     }
 
+    function isEditableTarget(el) {
+      if (!el || el.nodeType !== 1) return false;
+      const tag = (el.tagName || '').toUpperCase();
+      return tag === 'INPUT' || tag === 'TEXTAREA' || !!el.isContentEditable;
+    }
+
+    function initCopySelectGuard() {
+      const guard = e => {
+        if (!isEditableTarget(e.target)) e.preventDefault();
+      };
+      document.addEventListener('contextmenu', guard);
+      document.addEventListener('selectstart', guard);
+      document.addEventListener('copy', guard);
+      document.addEventListener('cut', guard);
+      document.addEventListener('paste', guard);
+    }
+
     function initCenterOrb() {
+      initCopySelectGuard();
       const savedMode = loadPrefVal('yue_orb_mode', 'camera');
       setOrbDefaultMode(savedMode || 'camera', false);
       const orb = document.getElementById('centerOrb');
       if (!orb) return;
 
-      let activePointerId = null;
+      let activeTouchId = null;
+      let mouseActive = false;
+      let lastTouchTime = 0;
 
       const forceCancelOrb = () => {
         clearTimeout(orbPressTimer);
         orbPressTimer = null;
-        if (activePointerId !== null) {
-          try { orb.releasePointerCapture(activePointerId); } catch {}
-          activePointerId = null;
-        }
+        activeTouchId = null;
+        mouseActive = false;
         orbLongPressed = false;
         orb.classList.remove('pressing');
         closeRadialMenu();
       };
 
-      orb.addEventListener('pointerdown', e => {
-        if (e.button !== 0 && e.pointerType === 'mouse') return;
-        e.preventDefault();
-        forceCancelOrb();
-        activePointerId = e.pointerId;
-        try { orb.setPointerCapture(e.pointerId); } catch {}
-        orbStartX = e.clientX;
-        orbStartY = e.clientY;
+      const startOrbPress = (x, y) => {
+        clearTimeout(orbPressTimer);
+        orbPressTimer = null;
+        orbStartX = x;
+        orbStartY = y;
         orbLongPressed = false;
         orbHoveredAction = null;
         orb.classList.add('pressing');
@@ -5987,35 +6010,28 @@
           orb.classList.remove('pressing');
           haptic(1);
           openRadialMenu();
-        }, 210);
-      });
+        }, 200);
+      };
 
-      orb.addEventListener('pointermove', e => {
-        if (activePointerId === null || e.pointerId !== activePointerId) return;
+      const moveOrbPress = (x, y) => {
         if (orbLongPressed) {
-          e.preventDefault();
-          const hit = hitTestRadial(e.clientX, e.clientY);
+          const hit = hitTestRadial(x, y);
           if (hit !== orbHoveredAction) {
             orbHoveredAction = hit;
             updateRadialHover(hit);
             if (hit) haptic(0);
           }
-        } else if (Math.hypot(e.clientX - orbStartX, e.clientY - orbStartY) > 18) {
+        } else if (Math.hypot(x - orbStartX, y - orbStartY) > 24) {
           clearTimeout(orbPressTimer);
           orbPressTimer = null;
           orb.classList.remove('pressing');
         }
-      });
+      };
 
-      const finishPointer = (e, cancelled) => {
-        if (activePointerId === null || e.pointerId !== activePointerId) return;
-        e.preventDefault();
+      const endOrbPress = (x, y, cancelled) => {
         clearTimeout(orbPressTimer);
         orbPressTimer = null;
-        try { orb.releasePointerCapture(activePointerId); } catch {}
-        activePointerId = null;
         orb.classList.remove('pressing');
-
         if (cancelled) {
           orbLongPressed = false;
           closeRadialMenu();
@@ -6031,7 +6047,7 @@
           }
           return;
         }
-        const chosen = orbHoveredAction || hitTestRadial(e.clientX, e.clientY);
+        const chosen = orbHoveredAction || hitTestRadial(x, y);
         orbLongPressed = false;
         closeRadialMenu();
         if (chosen) {
@@ -6040,11 +6056,72 @@
         }
       };
 
-      orb.addEventListener('pointerup', e => finishPointer(e, false));
-      orb.addEventListener('pointercancel', e => finishPointer(e, true));
-      orb.addEventListener('lostpointercapture', () => {
-        if (activePointerId !== null) forceCancelOrb();
+      const findTouch = (list, id) => {
+        if (!list) return null;
+        for (let i = 0; i < list.length; i++) {
+          if (list[i].identifier === id) return list[i];
+        }
+        return null;
+      };
+
+      // Dedicated non-passive Touch events: prevents Android WebView native long-press / scroll cancel
+      // and tracks finger globally on window without setPointerCapture / lostpointercapture fragility.
+      orb.addEventListener('touchstart', e => {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        e.preventDefault();
+        lastTouchTime = Date.now();
+        forceCancelOrb();
+        const t = e.changedTouches[0];
+        activeTouchId = t.identifier;
+        startOrbPress(t.clientX, t.clientY);
+      }, { passive: false });
+
+      window.addEventListener('touchmove', e => {
+        if (activeTouchId === null) return;
+        const t = findTouch(e.touches, activeTouchId) || findTouch(e.changedTouches, activeTouchId);
+        if (!t) return;
+        e.preventDefault();
+        moveOrbPress(t.clientX, t.clientY);
+      }, { passive: false });
+
+      window.addEventListener('touchend', e => {
+        if (activeTouchId === null) return;
+        const t = findTouch(e.changedTouches, activeTouchId);
+        if (!t) return;
+        e.preventDefault();
+        lastTouchTime = Date.now();
+        activeTouchId = null;
+        endOrbPress(t.clientX, t.clientY, false);
+      }, { passive: false });
+
+      window.addEventListener('touchcancel', e => {
+        if (activeTouchId === null) return;
+        const t = findTouch(e.changedTouches, activeTouchId);
+        if (!t) return;
+        activeTouchId = null;
+        endOrbPress(t.clientX, t.clientY, true);
+      }, { passive: true });
+
+      // Desktop / mouse fallback (strictly ignored right after touch events)
+      orb.addEventListener('mousedown', e => {
+        if (e.button !== 0 || Date.now() - lastTouchTime < 600) return;
+        e.preventDefault();
+        forceCancelOrb();
+        mouseActive = true;
+        startOrbPress(e.clientX, e.clientY);
       });
+
+      window.addEventListener('mousemove', e => {
+        if (!mouseActive) return;
+        moveOrbPress(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('mouseup', e => {
+        if (!mouseActive) return;
+        mouseActive = false;
+        endOrbPress(e.clientX, e.clientY, false);
+      });
+
       orb.addEventListener('contextmenu', e => e.preventDefault());
       window.addEventListener('blur', forceCancelOrb);
       document.addEventListener('visibilitychange', () => { if (document.hidden) forceCancelOrb(); });
@@ -6712,7 +6789,7 @@
       const dictN = (document.getElementById('statDict') || {}).textContent || '-';
       const jpN = (document.getElementById('statJp') || {}).textContent || '-';
       const info = [
-        '应用：白话翻译 v7.2.2 (Build 30 · 全端侧 ARM64)',
+        '应用：白话翻译 v7.2.3 (Build 31 · 全端侧 ARM64)',
         '包名：top.cantonese.helper',
         '当前白话片区：' + ((DIALECTS[currentDialect] && DIALECTS[currentDialect].name) || currentDialect),
         '翻译引擎：' + engine + ' | 底栏：' + navStyle + ' | 主题：' + themeMode,
@@ -6758,9 +6835,19 @@
     // ===== Changelog, Auto What's New Popup, Remote Update Server & Error Log Exporter =====
     const DEFAULT_UPDATE_URL = 'https://raw.githubusercontent.com/luotianci4751/YueTranslate/main/update.json';
     const OFFICIAL_SITE_URL = 'https://luotianci4751.github.io/YueTranslate/';
-    const APP_VERSION_NAME = '7.2.2';
-    const APP_VERSION_CODE = 30;
+    const APP_VERSION_NAME = '7.2.3';
+    const APP_VERSION_CODE = 31;
     const APP_CHANGELOG = [
+      {
+        ver: 'v7.2.3',
+        code: 31,
+        date: '2026-12-26',
+        title: '重写底栏中央长按拖拽手势 & 全局非文本框禁止复制粘贴',
+        items: [
+          '彻底修复：底栏中央大圆球改用原生非被动 Touch 事件 + 全局 window 拖拽追踪，移除会触发 WebView lostpointercapture 自取消的指针捕获与 body 固定重排，长按 200ms 稳健呼出扇形菜单、拖选松手即执行',
+          '体验优化：全局界面禁用长按选字与复制粘贴菜单，仅保留输入框/文本框内的正常复制粘贴与各功能自带的「复制」按钮，彻底杜绝误触弹窗'
+        ]
+      },
       {
         ver: 'v7.2.2',
         code: 30,
