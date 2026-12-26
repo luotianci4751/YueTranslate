@@ -97,6 +97,7 @@ public class MainActivity extends Activity {
     private LocalOnnxOcrEngine localOcrEngine;
     private LocalSherpaAsrEngine localAsrEngine;
     private LocalGenAiLlmEngine localLlmEngine;
+    private android.content.BroadcastReceiver netReceiver;
 
     private volatile boolean lexiconLoaded = false;
     private volatile boolean updatingLexicon = false;
@@ -182,11 +183,13 @@ public class MainActivity extends Activity {
                     @Override
                     public void run() {
                         dismissSplash();
+                        pushNetworkStateToJs();
                         flushPendingWidgetAction();
                     }
                 }, 220);
             }
         });
+        registerNetworkReceiver();
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onConsoleMessage(android.webkit.ConsoleMessage cm) {
@@ -875,8 +878,60 @@ public class MainActivity extends Activity {
         }
     }
 
+    @SuppressWarnings("deprecation")
+    private boolean checkNetworkOnline() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+            return ni != null && ni.isConnected();
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private String getNetworkTypeLabel() {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return "offline";
+            android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+            if (ni == null || !ni.isConnected()) return "offline";
+            int t = ni.getType();
+            if (t == android.net.ConnectivityManager.TYPE_WIFI) return "Wi-Fi";
+            if (t == android.net.ConnectivityManager.TYPE_MOBILE) return "移动网络";
+            return "在线";
+        } catch (Exception e) {
+            return "在线";
+        }
+    }
+
+    private void pushNetworkStateToJs() {
+        if (!pageLoaded) return;
+        boolean online = checkNetworkOnline();
+        String label = getNetworkTypeLabel();
+        evalJs("window.onNetworkStateChanged && window.onNetworkStateChanged(" + (online ? "true" : "false") + ",'" + jsEscape(label) + "');");
+    }
+
+    @SuppressWarnings("deprecation")
+    private void registerNetworkReceiver() {
+        try {
+            netReceiver = new android.content.BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    pushNetworkStateToJs();
+                }
+            };
+            registerReceiver(netReceiver, new android.content.IntentFilter(android.net.ConnectivityManager.CONNECTIVITY_ACTION));
+        } catch (Exception ignored) {}
+    }
+
     @Override
     protected void onDestroy() {
+        if (netReceiver != null) {
+            try { unregisterReceiver(netReceiver); } catch (Exception ignored) {}
+            netReceiver = null;
+        }
         if (localAsrEngine != null) localAsrEngine.release();
         if (localOcrEngine != null) localOcrEngine.release();
         if (localLlmEngine != null) localLlmEngine.release();
@@ -920,6 +975,16 @@ public class MainActivity extends Activity {
                     notifyUpdateProgress(100, "已恢复内置词库", true, true);
                 }
             }).start();
+        }
+
+        @JavascriptInterface
+        public boolean isNetworkOnline() {
+            return checkNetworkOnline();
+        }
+
+        @JavascriptInterface
+        public String getNetworkType() {
+            return getNetworkTypeLabel();
         }
 
         @JavascriptInterface

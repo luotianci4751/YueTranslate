@@ -496,6 +496,26 @@ const html = `<!DOCTYPE html>
       background: #10B981; flex-shrink: 0;
     }
     .status-dot.loading { background: #F59E0B; }
+    .status-dot.offline { background: #F59E0B; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22); }
+    .net-banner {
+      display: none;
+      border-radius: 16px;
+      padding: 11px 13px;
+      margin: 10px 0 6px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .net-banner.show { display: block; }
+    .net-banner.warn {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.30);
+      color: var(--text);
+    }
+    .net-banner.ok {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      color: var(--text);
+    }
 
     .seg-mini {
       display: inline-flex;
@@ -2710,7 +2730,7 @@ const html = `<!DOCTYPE html>
           <div class="acc-ico" style="background:linear-gradient(145deg,#2563EB,#1D4ED8);color:#fff;font-weight:800;font-size:15px;">粵</div>
           <div>
             <div class="acc-title">关于白话翻译</div>
-            <div class="acc-sub">v7.2.0 · 启动自动查更新 · 官网与报错反馈</div>
+            <div class="acc-sub">v7.2.1 · 实时断网监测 · 离线智能降级</div>
           </div>
         </div>
         <svg class="ico ico-sm" style="color:var(--text-3);" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -2809,6 +2829,7 @@ const html = `<!DOCTYPE html>
     </div>
 
     <div id="photoScroll" class="photo-scroll">
+      <div id="photoNetBanner" class="net-banner"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <button class="pill-btn pill-primary" style="justify-content:center;padding:13px;" onclick="triggerCamera()">
           <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> 立即拍照
@@ -2870,7 +2891,7 @@ const html = `<!DOCTYPE html>
       <div class="about-hero">
         <div class="about-emblem">粵</div>
         <div class="about-name">白话翻译</div>
-        <div class="about-ver">v7.2.0 · Build 28 · 全端侧 ARM64</div>
+        <div class="about-ver">v7.2.1 · Build 29 · 全端侧 ARM64</div>
         <div class="about-tagline">内置 ONNX Runtime + Sherpa-ONNX + ORT-GenAI 原生引擎<br/>覆盖港 · 广 · 桂 · 澳 · 四邑 · 粤西六大片区</div>
       </div>
 
@@ -4270,6 +4291,7 @@ const html = `<!DOCTYPE html>
     function openPhotoModal() {
       document.getElementById('photoModal').classList.add('open');
       lockBodyScroll();
+      updatePhotoNetBanner();
     }
     function closePhotoModal() {
       document.getElementById('photoModal').classList.remove('open');
@@ -4539,8 +4561,14 @@ const html = `<!DOCTYPE html>
     function runOcrOverlayTranslate() {
       if (!pickedPhotoDataUrl) { toast('请先拍照或选择图片'); return; }
       const rt = getNativeRuntimeStatus();
-      const useLocalOnnx = (photoEngineMode === 'local_onnx' || (!navigator.onLine && rt.ocrReady))
+      const online = isOnlineNow();
+      const useLocalOnnx = (photoEngineMode === 'local_onnx' || (!online && rt.ocrReady))
         && rt.ocrReady && window.AndroidBridge && window.AndroidBridge.ocrLocalOnnxAsync;
+      if (!useLocalOnnx && !online) {
+        updatePhotoNetBanner();
+        toast('当前无网络且未下载离线 OCR 模型包，请联网下载 PP-OCRv4 后离线使用');
+        return;
+      }
       if (!useLocalOnnx && (!window.AndroidBridge || !window.AndroidBridge.ocrImageAsync)) {
         toast('内置坐标 OCR 需在 Android App 中使用');
         return;
@@ -4616,6 +4644,18 @@ const html = `<!DOCTYPE html>
     async function runVisionTranslate() {
       if (!pickedPhotoDataUrl) { toast('请先拍照或选择图片'); return; }
       const { baseUrl, model, apiKey } = getVisionConfig();
+      const isLocalLoopback = baseUrl.includes('127.0.0.1') || baseUrl.includes('localhost');
+      if (!isOnlineNow() && !isLocalLoopback) {
+        updatePhotoNetBanner();
+        const rt = getNativeRuntimeStatus();
+        if (rt.ocrReady) {
+          toast('当前已断网，自动改用本地 PP-OCRv4 离线识图');
+          runOcrOverlayTranslate();
+        } else {
+          toast('当前已断网，无法连接云端视觉大模型，请先联网或在模型管理下载本地 OCR 包');
+        }
+        return;
+      }
       if (!baseUrl || !apiKey) {
         toast('未配置视觉大模型 Key，可前往「设置 → 视觉大模型与拍照识图」配置或直接用内置免费 OCR');
         return;
@@ -5243,7 +5283,7 @@ const html = `<!DOCTYPE html>
           return;
         }
         // In hybrid mode, ALL 6 Baihua sub-dialects get neural fluency + regional Baihua overlay + emotion SFP!
-        if (engine === 'hybrid' && window.AndroidBridge && window.AndroidBridge.translateOnlineAsync) {
+        if (engine === 'hybrid' && isOnlineNow() && window.AndroidBridge && window.AndroidBridge.translateOnlineAsync) {
           const reqId = ++hybridReqId;
           hybridContext = { text, dir: direction, effectiveTone: emotion.id, dialectAtReq: currentDialect, skipHistory: !!skipHistory };
           hybridTimer = setTimeout(() => {
@@ -5328,8 +5368,17 @@ const html = `<!DOCTYPE html>
         return;
       }
 
-      // AI Mode
-      const baseUrl = (localStorage.getItem('yue_base_url') || '').replace(/\\/+$/, '');
+      // AI Mode — gracefully fall back to offline engine when device is offline (except local loopback)!
+      const baseUrl = (loadPrefVal('yue_base_url', '') || '').replace(/\\/+$/, '');
+      const isLocalLoop = baseUrl.includes('127.0.0.1') || baseUrl.includes('localhost');
+      if (!isOnlineNow() && !isLocalLoop) {
+        const { text: res, emotion } = translateOffline(text, direction, manualTone);
+        lastRawOutput = res;
+        updateOutputDisplay();
+        renderEmotionBadge(emotion);
+        toast('当前已断网，已自动改用本机离线词库翻译');
+        return;
+      }
       const model = localStorage.getItem('yue_model') || 'deepseek-chat';
       const apiKey = localStorage.getItem('yue_api_key') || '';
       if (!baseUrl || !apiKey) { toast('请先在底部「设置」填好 API Key'); return; }
@@ -6656,7 +6705,7 @@ const html = `<!DOCTYPE html>
       const dictN = (document.getElementById('statDict') || {}).textContent || '-';
       const jpN = (document.getElementById('statJp') || {}).textContent || '-';
       const info = [
-        '应用：白话翻译 v7.2.0 (Build 28 · 全端侧 ARM64)',
+        '应用：白话翻译 v7.2.1 (Build 29 · 全端侧 ARM64)',
         '包名：top.cantonese.helper',
         '当前白话片区：' + ((DIALECTS[currentDialect] && DIALECTS[currentDialect].name) || currentDialect),
         '翻译引擎：' + engine + ' | 底栏：' + navStyle + ' | 主题：' + themeMode,
@@ -6709,9 +6758,20 @@ const html = `<!DOCTYPE html>
     // ===== Changelog, Auto What's New Popup, Remote Update Server & Error Log Exporter =====
     const DEFAULT_UPDATE_URL = 'https://raw.githubusercontent.com/luotianci4751/YueTranslate/main/update.json';
     const OFFICIAL_SITE_URL = 'https://luotianci4751.github.io/YueTranslate/';
-    const APP_VERSION_NAME = '7.2.0';
-    const APP_VERSION_CODE = 28;
+    const APP_VERSION_NAME = '7.2.1';
+    const APP_VERSION_CODE = 29;
     const APP_CHANGELOG = [
+      {
+        ver: 'v7.2.1',
+        code: 29,
+        date: '2026-12-26',
+        title: '全链路实时网络状态监测 & 断网智能离线降级',
+        items: [
+          '新增：原生实时监听 Wi-Fi / 流量 / 断网状态，顶栏状态灯自动提示当前是否处于离线模式',
+          '优化：断网使用拍照识图时，已下载 PP-OCRv4 会自动无缝切为本地离线识图；未下载则 0 秒弹出清晰引导（可一键跳转模型管理下载或粘贴文字离线翻译），绝不干等 DNS 超时报错',
+          '优化：断网时云端 AI / 智能混合 / 更新检查均优雅降级为本机离线模式并给出中文提示'
+        ]
+      },
       {
         ver: 'v7.2.0',
         code: 28,
@@ -6892,11 +6952,95 @@ const html = `<!DOCTYPE html>
       setTimeout(() => openOfficialSite('#feedback'), 260);
     }
 
+    // ===== Real-Time Network Connectivity Detection & Graceful Offline Fallback =====
+    let appNetOnline = true;
+    let appNetLabel = '在线';
+
+    function isOnlineNow() {
+      try {
+        if (window.AndroidBridge && window.AndroidBridge.isNetworkOnline) {
+          appNetOnline = !!window.AndroidBridge.isNetworkOnline();
+          return appNetOnline;
+        }
+      } catch {}
+      appNetOnline = navigator.onLine !== false;
+      return appNetOnline;
+    }
+
+    function jumpToOfflineModelManager() {
+      closePhotoModal();
+      const sBtn = document.querySelector('[data-tab="settings"]');
+      if (sBtn) switchTab('settings', sBtn);
+      const card = document.getElementById('acc-models');
+      if (card && !card.classList.contains('open')) toggleAcc('acc-models');
+      renderModelManager();
+      setTimeout(() => {
+        const dl = document.getElementById('offlineDownloadList');
+        if (dl) dl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+    }
+
+    function updatePhotoNetBanner() {
+      const el = document.getElementById('photoNetBanner');
+      if (!el) return;
+      const online = isOnlineNow();
+      const rt = getNativeRuntimeStatus();
+      if (online) {
+        if (photoEngineMode === 'local_onnx' && rt.ocrReady) {
+          el.className = 'net-banner ok show';
+          el.innerHTML = '<strong>本地离线引擎就绪</strong>：当前使用端侧 PP-OCRv4（ONNX Runtime）本地识别，无需上传图片。';
+        } else {
+          el.className = 'net-banner';
+          el.innerHTML = '';
+        }
+        return;
+      }
+      if (rt.ocrReady) {
+        el.className = 'net-banner ok show';
+        el.innerHTML = '<strong>当前处于离线模式</strong> · 已自动切换为 <strong>本地 PP-OCRv4 离线识图</strong>，无网也能拍照原图覆盖！';
+      } else {
+        el.className = 'net-banner warn show';
+        el.innerHTML = '<strong>当前网络已断开，无法连接云端识图</strong><br/>你尚未下载离线识图包（PP-OCRv4 仅 14.9 MB）。联网后下载即可飞行模式离线原图覆盖；现在也可直接粘贴文字离线翻译：'
+          + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">'
+          + '<button class="pill-btn pill-primary pill-sm" onclick="jumpToOfflineModelManager()">前往模型管理</button>'
+          + '<button class="pill-btn pill-soft pill-sm" onclick="pastePhotoFallback()">粘贴文字离线译</button>'
+          + '</div>';
+      }
+    }
+
+    window.onNetworkStateChanged = function(online, label) {
+      const prev = appNetOnline;
+      appNetOnline = !!online;
+      appNetLabel = label || (online ? '在线' : 'offline');
+      const dot = document.getElementById('statusDot');
+      const st = document.getElementById('lexStatus');
+      if (lexiconReady && dot && st) {
+        dot.classList.toggle('offline', !appNetOnline);
+        st.textContent = appNetOnline
+          ? (wordsDict.length.toLocaleString() + ' 词离线就绪')
+          : '已断网 · 离线模式';
+      }
+      updatePhotoNetBanner();
+      if (prev && !appNetOnline) {
+        const rt = getNativeRuntimeStatus();
+        toast(rt.ocrReady ? '网络已断开，已自动切入离线模式（本地词库与离线 OCR 均可用）' : '网络已断开，已切入离线翻译模式');
+      } else if (!prev && appNetOnline) {
+        toast('网络已恢复（' + appNetLabel + '）');
+      }
+    };
+
+    window.addEventListener('online', () => window.onNetworkStateChanged(true, '在线'));
+    window.addEventListener('offline', () => window.onNetworkStateChanged(false, 'offline'));
+
     function saveAndCheckUpdate() {
       const inp = document.getElementById('cfgUpdateUrl');
       const url = ((inp ? inp.value : loadPrefVal('yue_update_url', DEFAULT_UPDATE_URL)) || DEFAULT_UPDATE_URL).trim();
       savePrefVal('yue_update_url', url);
       if (inp && !inp.value.trim()) inp.value = url;
+      if (!isOnlineNow()) {
+        toast('当前未连接网络，请联网后再检查服务器更新');
+        return;
+      }
       if (!window.AndroidBridge || !window.AndroidBridge.checkRemoteUpdateAsync) {
         toast('在线更新检查需在 Android App 内运行');
         return;
@@ -6986,7 +7130,7 @@ const html = `<!DOCTYPE html>
       }
       const autoCheck = loadPrefVal('yue_auto_update', '1') !== '0';
       const uUrl = (loadPrefVal('yue_update_url', DEFAULT_UPDATE_URL) || DEFAULT_UPDATE_URL).trim();
-      if (autoCheck && uUrl && window.AndroidBridge && window.AndroidBridge.checkRemoteUpdateAsync) {
+      if (autoCheck && isOnlineNow() && uUrl && window.AndroidBridge && window.AndroidBridge.checkRemoteUpdateAsync) {
         window.AndroidBridge.checkRemoteUpdateAsync(uUrl, true);
       }
     }

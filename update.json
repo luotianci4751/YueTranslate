@@ -1,12 +1,12 @@
 {
-  "versionCode": 28,
-  "versionName": "7.2.0",
+  "versionCode": 29,
+  "versionName": "7.2.1",
   "releaseDate": "2026-12-26",
-  "title": "默认内置官方更新源 + 每次启动自动检查更新 & 官网直达",
+  "title": "全链路实时网络状态监测 & 断网智能离线降级",
   "highlights": [
-    "新增：默认内置官方 GitHub 更新源（YueTranslate），每次启动自动静默检查新版本并弹窗提醒（可在关于页随时开关）",
-    "新增：关于页面一键访问官方产品展示网站，报错日志面板新增「复制并去官网报 Bug」快捷入口",
-    "包含 v7.1.1 全部拍照原图覆盖防遮挡与高对比度重绘修复"
+    "新增：原生实时监测 Wi-Fi / 流量 / 断网状态，顶栏状态灯自动提示当前是否处于离线模式",
+    "优化：断网使用拍照识图时，已下载 PP-OCRv4 自动无缝切为本地离线识图；未下载则 0 秒弹出清晰引导并可一键直达模型管理或粘贴文字离线翻译，不再干等 DNS 超时报错",
+    "优化：断网时云端 AI / 智能混合 / 在线更新检查均自动优雅降级为本机离线模式"
   ],
-  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.2.0/YueTranslate-v7.2.0-arm64.apk"
+  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.2.1/YueTranslate-v7.2.1-arm64.apk"
 }
