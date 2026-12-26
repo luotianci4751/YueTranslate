@@ -883,6 +883,19 @@ public class MainActivity extends Activity {
         try {
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
             if (cm == null) return false;
+            if (Build.VERSION.SDK_INT >= 23) {
+                android.net.Network active = cm.getActiveNetwork();
+                if (active != null) {
+                    android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(active);
+                    if (nc != null && (nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                            || nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)
+                            || nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                            || nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)
+                            || nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET))) {
+                        return true;
+                    }
+                }
+            }
             android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
             return ni != null && ni.isConnected();
         } catch (Exception e) {
@@ -895,6 +908,19 @@ public class MainActivity extends Activity {
         try {
             android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
             if (cm == null) return "offline";
+            if (Build.VERSION.SDK_INT >= 23) {
+                android.net.Network active = cm.getActiveNetwork();
+                if (active != null) {
+                    android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(active);
+                    if (nc != null) {
+                        boolean vpn = nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN);
+                        if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) return vpn ? "Wi-Fi · VPN" : "Wi-Fi";
+                        if (nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)) return vpn ? "移动网络 · VPN" : "移动网络";
+                        if (vpn) return "VPN 在线";
+                        if (nc.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)) return "在线";
+                    }
+                }
+            }
             android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
             if (ni == null || !ni.isConnected()) return "offline";
             int t = ni.getType();

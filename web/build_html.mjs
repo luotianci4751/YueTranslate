@@ -609,7 +609,7 @@ const html = `<!DOCTYPE html>
 
     /* Apple-style Bottom Sheet Dialect Picker */
     .sheet-backdrop {
-      position: fixed; inset: 0; z-index: 80;
+      position: fixed; inset: 0; z-index: 98;
       background: rgba(0, 0, 0, 0.42);
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
@@ -1958,36 +1958,163 @@ const html = `<!DOCTYPE html>
       display: block;
       padding-bottom: 20px;
     }
+    .photo-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+    .photo-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .photo-head-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .photo-eng-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-sub);
+      color: var(--text-2);
+      border: 1px solid var(--divider);
+      white-space: nowrap;
+    }
+    .photo-eng-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10B981;
+      flex-shrink: 0;
+    }
+    .photo-eng-pill.warn .dot { background: #F59E0B; }
+    .photo-eng-pill.local .dot { background: var(--primary); }
+    .photo-head-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .photo-dialect-chip {
+      border: 1px solid var(--divider);
+      background: var(--surface-sub);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .photo-dialect-chip:active { transform: scale(0.95); }
+
+    .photo-empty {
+      border-radius: 24px;
+      border: 1.5px dashed var(--divider);
+      background: linear-gradient(160deg, var(--surface-sub), var(--surface));
+      padding: 34px 20px 26px;
+      text-align: center;
+      margin: 8px 0 12px;
+    }
+    .photo-empty-ico {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 14px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, var(--primary), #1D4ED8);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 26px rgba(37, 99, 235, 0.28);
+    }
+    .photo-empty-ico svg { width: 30px; height: 30px; }
+    .photo-empty-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    .photo-empty-sub {
+      font-size: 12.5px;
+      color: var(--text-2);
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    .photo-empty-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .photo-paste-link {
+      margin-top: 14px;
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
     .photo-stage {
       width: 100%;
-      border-radius: 18px;
+      border-radius: 22px;
       overflow: hidden;
-      background: var(--surface-sub);
-      margin: 12px 0;
+      background: #0D1117;
+      margin: 4px 0 12px;
       padding: 6px;
       display: none;
       position: relative;
       text-align: center;
       flex-shrink: 0;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
     }
     .photo-stage.show { display: block; }
+    .photo-stage.zoomed {
+      overflow: auto;
+      max-height: 58vh;
+      text-align: left;
+      -webkit-overflow-scrolling: touch;
+    }
     .photo-wrap {
       position: relative;
       display: inline-block;
       max-width: 100%;
       line-height: 0;
-      border-radius: 14px;
+      border-radius: 16px;
       overflow: hidden;
       vertical-align: middle;
     }
+    .photo-stage.zoomed .photo-wrap { max-width: none; }
     #photoBaseImg {
       display: block;
       max-width: 100%;
-      max-height: 54vh;
+      max-height: 56vh;
       width: auto;
       height: auto;
       user-select: none;
       -webkit-user-drag: none;
+    }
+    .photo-stage.zoomed #photoBaseImg {
+      max-width: none;
+      max-height: none;
+      width: 185vw;
+      height: auto;
     }
     #photoCanvas {
       position: absolute;
@@ -1996,6 +2123,157 @@ const html = `<!DOCTYPE html>
       height: 100%;
       pointer-events: none;
       transition: opacity .16s ease;
+    }
+    .photo-count-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 4;
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #F8FAFC;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: none;
+      pointer-events: none;
+    }
+    .photo-count-badge.show { display: inline-flex; align-items: center; gap: 4px; }
+    .photo-float-bar {
+      position: absolute;
+      left: 50%;
+      bottom: 12px;
+      transform: translateX(-50%);
+      z-index: 5;
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(16px) saturate(160%);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .photo-float-bar.show { display: inline-flex; }
+    .pf-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.80);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: background .15s, color .15s;
+    }
+    .pf-btn.active {
+      background: #FFFFFF;
+      color: #0F172A;
+    }
+    .pf-div {
+      width: 1px;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.22);
+      margin: 0 1px;
+    }
+
+    /* Sleek 5-Action Tool Dock directly below the photo */
+    .photo-dock {
+      display: none;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      background: var(--surface-sub);
+      border: 1px solid var(--divider);
+      border-radius: 20px;
+      padding: 6px 4px;
+      margin-bottom: 12px;
+    }
+    .photo-dock.show { display: grid; }
+    .p-dock-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 2px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background .14s, transform .12s, opacity .14s;
+    }
+    .p-dock-btn:active { background: var(--surface); transform: scale(0.93); }
+    .p-dock-btn:disabled { opacity: 0.48; }
+    .p-dock-btn svg { width: 20px; height: 20px; stroke-width: 1.9; color: var(--text); }
+    .p-dock-btn.primary svg, .p-dock-btn.primary span { color: var(--primary); }
+    .p-dock-btn span { font-size: 11px; font-weight: 600; color: var(--text-2); white-space: nowrap; }
+
+    /* Unified Tabbed Photo Result Card */
+    .photo-res-card {
+      display: none;
+      background: var(--surface-sub);
+      border: 1px solid var(--divider);
+      border-radius: 20px;
+      padding: 12px 14px 14px;
+      margin-bottom: 14px;
+    }
+    .photo-res-card.show { display: block; }
+    .photo-res-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .photo-res-tabs {
+      display: inline-flex;
+      background: var(--surface);
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--divider);
+      gap: 2px;
+    }
+    .photo-res-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .photo-res-tab.active {
+      background: var(--primary);
+      color: #FFFFFF;
+    }
+    .photo-res-ops {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .photo-res-body {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .photo-res-body.raw {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-2);
     }
     .float-active { background: var(--primary-soft) !important; color: var(--primary) !important; }
 
@@ -2041,7 +2319,7 @@ const html = `<!DOCTYPE html>
       opacity: 0;
       pointer-events: none;
       transition: opacity .2s, transform .2s;
-      z-index: 60;
+      z-index: 120;
       white-space: nowrap;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -2740,7 +3018,7 @@ const html = `<!DOCTYPE html>
           <div class="acc-ico" style="background:linear-gradient(145deg,#2563EB,#1D4ED8);color:#fff;font-weight:800;font-size:15px;">粵</div>
           <div>
             <div class="acc-title">关于白话翻译</div>
-            <div class="acc-sub">v7.2.4 · 词典热合并修复 · 长按手势重写 · 防误选</div>
+            <div class="acc-sub">v7.3.0 · 拍照翻译全新 UI · VPN 在线识别修复</div>
           </div>
         </div>
         <svg class="ico ico-sm" style="color:var(--text-3);" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
@@ -2829,61 +3107,103 @@ const html = `<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- Photo AR-Overlay Translation Modal -->
+  <!-- Photo AR-Overlay Translation Modal (Modern Apple / HyperOS Gallery Layout) -->
   <div id="photoModal" class="fs-modal" style="justify-content:flex-start;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-shrink:0;">
-      <span class="card-tag" style="font-size:15px;color:var(--text);font-weight:700;">拍照 / 原图覆盖翻译</span>
-      <button class="icon-btn" style="background:var(--surface-sub);" onclick="closePhotoModal()" aria-label="关闭">
-        <svg class="ico" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
-      </button>
+    <div class="photo-header">
+      <div class="photo-head-left">
+        <span class="photo-head-title">拍照翻译</span>
+        <span id="photoEngPill" class="photo-eng-pill"><span class="dot"></span><span id="photoEngText">就绪</span></span>
+      </div>
+      <div class="photo-head-right">
+        <button id="photoDialectChip" class="photo-dialect-chip" onclick="openDialectSheet()">香港白话 ▾</button>
+        <button class="icon-btn" style="background:var(--surface-sub);width:34px;height:34px;" onclick="closePhotoModal()" aria-label="关闭">
+          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
     </div>
 
     <div id="photoScroll" class="photo-scroll">
       <div id="photoNetBanner" class="net-banner"></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-        <button class="pill-btn pill-primary" style="justify-content:center;padding:13px;" onclick="triggerCamera()">
-          <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> 立即拍照
-        </button>
-        <button class="pill-btn pill-soft" style="justify-content:center;padding:13px;" onclick="triggerAlbum()">
-          <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> 从相册选图
-        </button>
-      </div>
       <input id="webFileInput" type="file" accept="image/*" style="display:none;" onchange="handleWebFile(this)" />
 
-      <!-- Dual-layer Stage: crisp <img> original underneath + transparent <canvas> translation patches on top -->
+      <!-- Clean Empty State (auto-hides once a photo is loaded) -->
+      <div id="photoEmptyState" class="photo-empty">
+        <div class="photo-empty-ico">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </div>
+        <div class="photo-empty-title">拍路牌 · 菜单 · 海报，原图直接覆译</div>
+        <div class="photo-empty-sub">支持端侧 PP-OCRv4 离线识图与云端视觉大模型<br/>自动取色防遮挡覆盖，可切换 6 大白话片区</div>
+        <div class="photo-empty-btns">
+          <button class="pill-btn pill-primary" style="justify-content:center;padding:13px;" onclick="triggerCamera()">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> 立即拍照
+          </button>
+          <button class="pill-btn pill-soft" style="justify-content:center;padding:13px;" onclick="triggerAlbum()">
+            <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> 从相册选图
+          </button>
+        </div>
+        <button class="photo-paste-link" onclick="pastePhotoFallback()">或者直接粘贴剪贴板文字翻译 →</button>
+      </div>
+
+      <!-- Immersive Dark-Framed Hero Photo Stage -->
       <div id="photoStage" class="photo-stage">
+        <span id="photoCountBadge" class="photo-count-badge"></span>
         <div class="photo-wrap" onclick="if(photoOverlayBlocks.length) togglePhotoOverlayView()">
           <img id="photoBaseImg" alt="原图" />
           <canvas id="photoCanvas"></canvas>
           <div id="photoScanBadge" class="photo-scan-badge">正在识别文字并覆盖译文…</div>
         </div>
-      </div>
-
-      <div id="photoActionBar" style="display:none;margin-bottom:12px;">
-        <div id="photoCompareRow" style="display:none;gap:8px;margin-bottom:8px;">
-          <button id="btnToggleOverlay" class="pill-btn pill-primary pill-sm" style="flex:1;justify-content:center;" onclick="togglePhotoOverlayView()">显示：译文覆盖（点图对比原图）</button>
-          <button class="pill-btn pill-soft pill-sm" style="justify-content:center;" onclick="saveTranslatedPhoto()">保存译图</button>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button id="btnOcrOverlay" class="pill-btn pill-soft" style="justify-content:center;padding:10px;" onclick="runOcrOverlayTranslate()">重新识别覆盖</button>
-          <button id="btnVisionRun" class="pill-btn pill-soft" style="justify-content:center;padding:10px;" onclick="runVisionTranslate()">AI 视觉识图</button>
+        <!-- Floating Frosted Overlay Switcher & Zoom Pill -->
+        <div id="photoCompareRow" class="photo-float-bar">
+          <button id="pfBtnTrans" class="pf-btn active" onclick="event.stopPropagation();setPhotoOverlayVisible(true)">译文</button>
+          <button id="pfBtnOrig" class="pf-btn" onclick="event.stopPropagation();setPhotoOverlayVisible(false)">原图</button>
+          <span class="pf-div"></span>
+          <button id="pfBtnZoom" class="pf-btn" onclick="event.stopPropagation();togglePhotoZoom()">放大</button>
         </div>
       </div>
 
-      <div id="photoResultCard" class="card" style="display:none;background:var(--surface-sub);padding:14px 16px;">
-        <div class="card-tag" style="margin-bottom:6px;">识别原文</div>
-        <div id="photoOcrText" style="font-size:13.5px;color:var(--text-2);margin-bottom:10px;white-space:pre-wrap;"></div>
-        <div class="card-tag" style="color:var(--primary);margin-bottom:6px;">译文汇总</div>
-        <div id="photoTransText" style="font-size:18px;font-weight:700;color:var(--text);white-space:pre-wrap;"></div>
-        <div style="display:flex;gap:8px;margin-top:12px;">
-          <button class="pill-btn pill-primary pill-sm" onclick="copyText(document.getElementById('photoTransText').textContent)">复制译文</button>
-          <button class="pill-btn pill-soft pill-sm" onclick="applyPhotoToMain()">填入主页</button>
-        </div>
+      <!-- Single Sleek 5-Action Tool Dock -->
+      <div id="photoActionBar" class="photo-dock">
+        <button class="p-dock-btn" onclick="triggerCamera()">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>重拍</span>
+        </button>
+        <button class="p-dock-btn" onclick="triggerAlbum()">
+          <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <span>换图</span>
+        </button>
+        <button id="btnOcrOverlay" class="p-dock-btn primary" onclick="runOcrOverlayTranslate()">
+          <svg class="ico" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span id="btnOcrOverlayLbl">重识</span>
+        </button>
+        <button id="btnVisionRun" class="p-dock-btn" onclick="runVisionTranslate()">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+          <span id="btnVisionRunLbl">AI识图</span>
+        </button>
+        <button class="p-dock-btn primary" onclick="saveTranslatedPhoto()">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>保存</span>
+        </button>
       </div>
 
-      <div class="card" style="background:var(--surface-sub);padding:13px 15px;margin-top:8px;">
-        <p class="hint" style="font-size:12px;">「识别并覆盖译文」内置免 Key 中文 OCR，会自动定位文字坐标并把译文直接覆盖绘制到原图对应位置上；也可配合自定义视觉 AI 模型或粘贴剪贴板文字。</p>
-        <button class="pill-btn pill-soft pill-sm" style="margin-top:8px;" onclick="pastePhotoFallback()">直接粘贴剪贴板文字翻译</button>
+      <!-- Unified Tabbed Result Card -->
+      <div id="photoResultCard" class="photo-res-card">
+        <div class="photo-res-top">
+          <div class="photo-res-tabs">
+            <button id="pResTabTrans" class="photo-res-tab active" onclick="switchPhotoResTab('trans')">译文汇总</button>
+            <button id="pResTabOcr" class="photo-res-tab" onclick="switchPhotoResTab('ocr')">识别原文</button>
+          </div>
+          <div class="photo-res-ops">
+            <button class="icon-btn" style="width:32px;height:32px;background:var(--surface);" onclick="speakCantonese(document.getElementById('photoTransText').textContent)" title="朗读译文">
+              <svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+            <button class="icon-btn" style="width:32px;height:32px;background:var(--surface);" onclick="copyCurrentPhotoTabText()" title="复制文本">
+              <svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+            <button class="pill-btn pill-soft pill-sm" style="padding:5px 10px;font-size:11.5px;" onclick="applyPhotoToMain()">主框</button>
+          </div>
+        </div>
+        <div id="photoTransText" class="photo-res-body"></div>
+        <div id="photoOcrText" class="photo-res-body raw" style="display:none;"></div>
       </div>
     </div>
   </div>
@@ -2901,7 +3221,7 @@ const html = `<!DOCTYPE html>
       <div class="about-hero">
         <div class="about-emblem">粵</div>
         <div class="about-name">白话翻译</div>
-        <div class="about-ver">v7.2.4 · Build 32 · 全端侧 ARM64</div>
+        <div class="about-ver">v7.3.0 · Build 33 · 全端侧 ARM64</div>
         <div class="about-tagline">内置 ONNX Runtime + Sherpa-ONNX + ORT-GenAI 原生引擎<br/>覆盖港 · 广 · 桂 · 澳 · 四邑 · 粤西六大片区</div>
       </div>
 
@@ -4299,11 +4619,76 @@ const html = `<!DOCTYPE html>
     let pickedPhotoImg = null;
     let photoOverlayBlocks = []; // [{x, y, w, h, ocr, trans}]
     let showPhotoOverlay = true;
+    let photoZoomed = false;
+    let photoResTab = 'trans';
     let ocrReqSeq = 0;
+
+    function syncPhotoDialectChip() {
+      const chip = document.getElementById('photoDialectChip');
+      if (chip) {
+        const d = DIALECTS[currentDialect] || DIALECTS.hk;
+        chip.textContent = d.name + ' ▾';
+      }
+    }
+
+    function retranslatePhotoBlocks() {
+      if (!photoOverlayBlocks.length) return;
+      const transLines = [];
+      photoOverlayBlocks = photoOverlayBlocks.map(b => {
+        const hasZh = /[\\u4e00-\\u9fff]/.test(b.ocr || '');
+        const shown = hasZh
+          ? (direction === 'zh2yue' ? applyScript(translateOffline(b.ocr, direction, manualTone).text) : toSimp(translateOffline(b.ocr, direction, manualTone).text))
+          : (b.ocr || '');
+        transLines.push(shown);
+        return { ...b, trans: shown };
+      });
+      const tEl = document.getElementById('photoTransText');
+      if (tEl) tEl.textContent = transLines.join('\\n');
+      renderPhotoCanvas();
+    }
+
+    function setPhotoOverlayVisible(vis) {
+      showPhotoOverlay = !!vis;
+      const bT = document.getElementById('pfBtnTrans');
+      const bO = document.getElementById('pfBtnOrig');
+      if (bT) bT.classList.toggle('active', showPhotoOverlay);
+      if (bO) bO.classList.toggle('active', !showPhotoOverlay);
+      renderPhotoCanvas();
+    }
+
+    function togglePhotoZoom() {
+      photoZoomed = !photoZoomed;
+      const st = document.getElementById('photoStage');
+      const bz = document.getElementById('pfBtnZoom');
+      if (st) st.classList.toggle('zoomed', photoZoomed);
+      if (bz) {
+        bz.classList.toggle('active', photoZoomed);
+        bz.textContent = photoZoomed ? '还原' : '放大';
+      }
+    }
+
+    function switchPhotoResTab(which) {
+      photoResTab = which === 'ocr' ? 'ocr' : 'trans';
+      const bT = document.getElementById('pResTabTrans');
+      const bO = document.getElementById('pResTabOcr');
+      const tEl = document.getElementById('photoTransText');
+      const oEl = document.getElementById('photoOcrText');
+      if (bT) bT.classList.toggle('active', photoResTab === 'trans');
+      if (bO) bO.classList.toggle('active', photoResTab === 'ocr');
+      if (tEl) tEl.style.display = photoResTab === 'trans' ? 'block' : 'none';
+      if (oEl) oEl.style.display = photoResTab === 'ocr' ? 'block' : 'none';
+    }
+
+    function copyCurrentPhotoTabText() {
+      const id = photoResTab === 'ocr' ? 'photoOcrText' : 'photoTransText';
+      const el = document.getElementById(id);
+      copyText(el ? el.textContent : '');
+    }
 
     function openPhotoModal() {
       document.getElementById('photoModal').classList.add('open');
       lockBodyScroll();
+      syncPhotoDialectChip();
       updatePhotoNetBanner();
     }
     function closePhotoModal() {
@@ -4488,11 +4873,7 @@ const html = `<!DOCTYPE html>
     }
 
     function togglePhotoOverlayView() {
-      showPhotoOverlay = !showPhotoOverlay;
-      document.getElementById('btnToggleOverlay').textContent = showPhotoOverlay
-        ? '显示：译文覆盖（点图或点此对比原图）'
-        : '显示：原始图片（点图或点此恢复译文覆盖）';
-      renderPhotoCanvas();
+      setPhotoOverlayVisible(!showPhotoOverlay);
     }
 
     let autoOcrOnPhoto = true;
@@ -4541,6 +4922,7 @@ const html = `<!DOCTYPE html>
       const baseImg = document.getElementById('photoBaseImg');
       baseImg.onload = () => {
         pickedPhotoImg = baseImg;
+        photoZoomed = false;
         try {
           const off = document.createElement('canvas');
           off.width = baseImg.naturalWidth || baseImg.width;
@@ -4549,10 +4931,18 @@ const html = `<!DOCTYPE html>
           octx.drawImage(baseImg, 0, 0, off.width, off.height);
           photoSampleCtx = octx;
         } catch { photoSampleCtx = null; }
-        document.getElementById('photoStage').classList.add('show');
-        document.getElementById('photoActionBar').style.display = 'block';
-        document.getElementById('photoCompareRow').style.display = 'none';
-        document.getElementById('photoResultCard').style.display = 'none';
+        const emptyEl = document.getElementById('photoEmptyState');
+        if (emptyEl) emptyEl.style.display = 'none';
+        const stEl = document.getElementById('photoStage');
+        stEl.classList.remove('zoomed');
+        stEl.classList.add('show');
+        const bz = document.getElementById('pfBtnZoom');
+        if (bz) { bz.classList.remove('active'); bz.textContent = '放大'; }
+        const cntB = document.getElementById('photoCountBadge');
+        if (cntB) cntB.classList.remove('show');
+        document.getElementById('photoActionBar').classList.add('show');
+        document.getElementById('photoCompareRow').classList.remove('show');
+        document.getElementById('photoResultCard').classList.remove('show');
         renderPhotoCanvas();
         const sc = document.getElementById('photoScroll');
         if (sc) sc.scrollTop = 0;
@@ -4562,10 +4952,10 @@ const html = `<!DOCTYPE html>
           } else if (window.AndroidBridge && (window.AndroidBridge.ocrLocalOnnxAsync || window.AndroidBridge.ocrImageAsync)) {
             runOcrOverlayTranslate();
           } else {
-            toast('图片已加载，点「重新识别覆盖」即可');
+            toast('图片已加载，点「重识」即可');
           }
         } else {
-          toast('图片已加载，点「重新识别覆盖」或「AI 视觉识图」即可');
+          toast('图片已加载，点「重识」或「AI识图」即可');
         }
       };
       baseImg.src = dataUrl;
@@ -4587,8 +4977,10 @@ const html = `<!DOCTYPE html>
         return;
       }
       const btn = document.getElementById('btnOcrOverlay');
+      const btnLbl = document.getElementById('btnOcrOverlayLbl');
       const badge = document.getElementById('photoScanBadge');
-      if (btn) { btn.disabled = true; btn.textContent = useLocalOnnx ? '本地 ONNX 识图中…' : '识别定位中…'; }
+      if (btn) btn.disabled = true;
+      if (btnLbl) btnLbl.textContent = '识图中…';
       if (badge) {
         badge.textContent = useLocalOnnx ? '端侧 PP-OCRv4 本地离线识别中…' : '正在识别文字并覆盖译文…';
         badge.classList.add('show');
@@ -4611,8 +5003,10 @@ const html = `<!DOCTYPE html>
       }
       if (reqId !== ocrReqSeq) return;
       const btn = document.getElementById('btnOcrOverlay');
+      const btnLbl = document.getElementById('btnOcrOverlayLbl');
       const badge = document.getElementById('photoScanBadge');
-      if (btn) { btn.disabled = false; btn.textContent = '重新识别覆盖'; }
+      if (btn) btn.disabled = false;
+      if (btnLbl) btnLbl.textContent = '重识';
       if (badge) badge.classList.remove('show');
       if (errMsg) {
         toast('识图失败：' + errMsg);
@@ -4634,13 +5028,14 @@ const html = `<!DOCTYPE html>
         transLines.push(shown);
         return { x: b.x, y: b.y, w: b.w, h: b.h, ocr: b.text, trans: shown };
       });
-      showPhotoOverlay = true;
-      renderPhotoCanvas();
-      document.getElementById('photoCompareRow').style.display = 'flex';
-      document.getElementById('btnToggleOverlay').textContent = '显示：译文覆盖（点图或点此对比原图）';
+      setPhotoOverlayVisible(true);
+      document.getElementById('photoCompareRow').classList.add('show');
+      const cntB = document.getElementById('photoCountBadge');
+      if (cntB) { cntB.textContent = blocks.length + ' 行已覆译'; cntB.classList.add('show'); }
       document.getElementById('photoOcrText').textContent = ocrLines.join('\\n');
       document.getElementById('photoTransText').textContent = transLines.join('\\n');
-      document.getElementById('photoResultCard').style.display = 'block';
+      switchPhotoResTab('trans');
+      document.getElementById('photoResultCard').classList.add('show');
       const sc = document.getElementById('photoScroll');
       if (sc) sc.scrollTop = 0;
       toast(\`已识别 \${blocks.length} 行文字并覆盖译文\`);
@@ -4674,8 +5069,10 @@ const html = `<!DOCTYPE html>
         return;
       }
       const btn = document.getElementById('btnVisionRun');
+      const btnLbl = document.getElementById('btnVisionRunLbl');
       const badge = document.getElementById('photoScanBadge');
-      if (btn) { btn.disabled = true; btn.textContent = '视觉 AI 识别中…'; }
+      if (btn) btn.disabled = true;
+      if (btnLbl) btnLbl.textContent = 'AI中…';
       if (badge) { badge.textContent = '视觉大模型识别定位中…'; badge.classList.add('show'); }
       const dInfo = DIALECTS[currentDialect] || DIALECTS.hk;
       const targetDesc = direction === 'zh2yue'
@@ -4713,18 +5110,21 @@ const html = `<!DOCTYPE html>
           return { x: x1, y: y1, w: Math.max(24, x2 - x1), h: Math.max(18, y2 - y1), ocr: b.ocr || '', trans: b.trans || '' };
         });
         if (photoOverlayBlocks.length) {
-          showPhotoOverlay = true;
-          renderPhotoCanvas();
-          document.getElementById('photoCompareRow').style.display = 'flex';
+          setPhotoOverlayVisible(true);
+          document.getElementById('photoCompareRow').classList.add('show');
+          const cntB = document.getElementById('photoCountBadge');
+          if (cntB) { cntB.textContent = photoOverlayBlocks.length + ' 行 · AI'; cntB.classList.add('show'); }
         }
         document.getElementById('photoOcrText').textContent = ocrLines.join('\\n') || parsed.ocr || '';
         document.getElementById('photoTransText').textContent = transLines.join('\\n') || parsed.translation || content;
-        document.getElementById('photoResultCard').style.display = 'block';
+        switchPhotoResTab('trans');
+        document.getElementById('photoResultCard').classList.add('show');
         toast('AI 视觉识别与覆盖完成');
       } catch (err) {
         toast('AI 视觉识别失败：' + err.message);
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'AI 视觉识图'; }
+        if (btn) btn.disabled = false;
+        if (btnLbl) btnLbl.textContent = 'AI识图';
         const badge = document.getElementById('photoScanBadge');
         if (badge) { badge.classList.remove('show'); badge.textContent = '正在识别文字并覆盖译文…'; }
       }
@@ -5103,6 +5503,8 @@ const html = `<!DOCTYPE html>
         toast('已切换：' + DIALECTS[id].name);
       }
       updateLangBarLabels();
+      syncPhotoDialectChip();
+      if (photoOverlayBlocks.length) retranslatePhotoBlocks();
       renderPhrases();
       if (document.getElementById('srcInput').value.trim() && engine !== 'ai') runTranslate(true);
     }
@@ -6807,7 +7209,7 @@ const html = `<!DOCTYPE html>
       const dictN = (document.getElementById('statDict') || {}).textContent || '-';
       const jpN = (document.getElementById('statJp') || {}).textContent || '-';
       const info = [
-        '应用：白话翻译 v7.2.4 (Build 32 · 全端侧 ARM64)',
+        '应用：白话翻译 v7.3.0 (Build 33 · 全端侧 ARM64)',
         '包名：top.cantonese.helper',
         '当前白话片区：' + ((DIALECTS[currentDialect] && DIALECTS[currentDialect].name) || currentDialect),
         '翻译引擎：' + engine + ' | 底栏：' + navStyle + ' | 主题：' + themeMode,
@@ -6853,9 +7255,20 @@ const html = `<!DOCTYPE html>
     // ===== Changelog, Auto What's New Popup, Remote Update Server & Error Log Exporter =====
     const DEFAULT_UPDATE_URL = 'https://raw.githubusercontent.com/luotianci4751/YueTranslate/main/update.json';
     const OFFICIAL_SITE_URL = 'https://luotianci4751.github.io/YueTranslate/';
-    const APP_VERSION_NAME = '7.2.4';
-    const APP_VERSION_CODE = 32;
+    const APP_VERSION_NAME = '7.3.0';
+    const APP_VERSION_CODE = 33;
     const APP_CHANGELOG = [
+      {
+        ver: 'v7.3.0',
+        code: 33,
+        date: '2026-12-26',
+        title: '拍照翻译页全新画廊级 UI 重塑 & VPN 在线状态精准识别',
+        items: [
+          '全新设计：拍照/原图覆盖翻译页彻底重构——极简顶栏内嵌引擎状态胶囊与 6 大白话片区秒切按钮（切换片区 5ms 即时重绘原图译文，无需重新识图）',
+          '沉浸画布：深色画廊主舞台 + 底部悬浮毛玻璃「译文 / 原图 / 放大」三合一胶囊，支持 1.85× 放大拖动细看小字海报；操作区收口为单行 5 键图标工具坞（重拍/换图/重识/AI识图/保存），底部为「译文汇总 / 识别原文」双标签朗读复制卡片',
+          '网络修复：升级 Android 原生网络检测至 NetworkCapabilities，彻底解决开启 VPN + 5G 时误判为离线模式的问题'
+        ]
+      },
       {
         ver: 'v7.2.4',
         code: 32,
@@ -7107,29 +7520,36 @@ const html = `<!DOCTYPE html>
 
     function updatePhotoNetBanner() {
       const el = document.getElementById('photoNetBanner');
-      if (!el) return;
+      const pill = document.getElementById('photoEngPill');
+      const pillTxt = document.getElementById('photoEngText');
       const online = isOnlineNow();
       const rt = getNativeRuntimeStatus();
-      if (online) {
-        if (photoEngineMode === 'local_onnx' && rt.ocrReady) {
-          el.className = 'net-banner ok show';
-          el.innerHTML = '<strong>本地离线引擎就绪</strong>：当前使用端侧 PP-OCRv4（ONNX Runtime）本地识别，无需上传图片。';
+      if (pill && pillTxt) {
+        if (!online) {
+          pill.className = 'photo-eng-pill ' + (rt.ocrReady ? 'local' : 'warn');
+          pillTxt.textContent = rt.ocrReady ? '离线 · PP-OCRv4' : '离线未下包';
+        } else if (photoEngineMode === 'local_onnx' && rt.ocrReady) {
+          pill.className = 'photo-eng-pill local';
+          pillTxt.textContent = '本地 PP-OCRv4';
+        } else if (photoEngineMode === 'vision' && getVisionConfig().apiKey) {
+          pill.className = 'photo-eng-pill';
+          pillTxt.textContent = '视觉大模型';
         } else {
-          el.className = 'net-banner';
-          el.innerHTML = '';
+          pill.className = 'photo-eng-pill';
+          pillTxt.textContent = rt.ocrReady ? '云端 / 本地就绪' : '云端 OCR';
         }
-        return;
       }
-      if (rt.ocrReady) {
-        el.className = 'net-banner ok show';
-        el.innerHTML = '<strong>当前处于离线模式</strong> · 已自动切换为 <strong>本地 PP-OCRv4 离线识图</strong>，无网也能拍照原图覆盖！';
-      } else {
+      if (!el) return;
+      if (!online && !rt.ocrReady) {
         el.className = 'net-banner warn show';
-        el.innerHTML = '<strong>当前网络已断开，无法连接云端识图</strong><br/>你尚未下载离线识图包（PP-OCRv4 仅 14.9 MB）。联网后下载即可飞行模式离线原图覆盖；现在也可直接粘贴文字离线翻译：'
+        el.innerHTML = '<strong>当前已断网且未下载离线识图包</strong>（PP-OCRv4 仅 14.9 MB）。联网下载后即可飞行模式原图覆盖：'
           + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">'
           + '<button class="pill-btn pill-primary pill-sm" onclick="jumpToOfflineModelManager()">前往模型管理</button>'
           + '<button class="pill-btn pill-soft pill-sm" onclick="pastePhotoFallback()">粘贴文字离线译</button>'
           + '</div>';
+      } else {
+        el.className = 'net-banner';
+        el.innerHTML = '';
       }
     }
 

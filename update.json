@@ -1,12 +1,12 @@
 {
-  "versionCode": 32,
-  "versionName": "7.2.4",
+  "versionCode": 33,
+  "versionName": "7.3.0",
   "releaseDate": "2026-12-26",
-  "title": "修复扩展词库热合并导致词典检索失效 + 中央长按与防误选",
+  "title": "拍照翻译全新画廊级 UI 重塑 & VPN 在线检测修复",
   "notes": [
-    "严重修复：修正 Rime 粤语扩展词库热合并字段结构与主词库不一致，彻底解决下载扩展词包后词典搜索与翻译页关联词条全部崩溃的问题",
-    "彻底修复：底栏中央长按手势全面改用非被动原生 Touch 事件 + 全局追踪，稳健呼出扇形菜单",
-    "体验优化：除文本框外全局禁用长按选字与复制粘贴弹窗，并支持实时断网检测与拍照离线自动降级"
+    "全新 UI：拍照翻译页升级为深色画廊主舞台 + 悬浮毛玻璃「译文 / 原图 / 放大」胶囊 + 单行 5 键图标工具坞 + 双标签译文卡片",
+    "效率提升：拍照页顶栏新增 6 大白话片区秒切按钮，切换片区 5ms 即时重绘原图译文，无需重新跑 OCR",
+    "网络修复：升级原生 NetworkCapabilities 检测，彻底解决开启 VPN + 5G 时误判为离线模式的问题"
   ],
-  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.2.4/YueTranslate-v7.2.4-arm64.apk"
+  "downloadUrl": "https://github.com/luotianci4751/YueTranslate/releases/download/v7.3.0/YueTranslate-v7.3.0-arm64.apk"
 }
